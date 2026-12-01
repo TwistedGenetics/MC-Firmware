@@ -106,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        toolchain: [stable, "1.97.0"]
+        toolchain: ["1.97.0", "1.98.0", "1.99.0", "1.100.0", "1.100.1"]
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
