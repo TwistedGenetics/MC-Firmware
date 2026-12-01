@@ -106,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        toolchain: ["1.97.0", "1.98.0", "1.99.0", "1.100.0", "1.100.1"]
+        toolchain: ["1.97.0", "1.98.0", "1.99.0", "1.100.0", "1.100.1"]  # 1.98.0 reproduces length + ECB structure (TG-001)
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -134,3 +134,31 @@ jobs:
             /tmp/compare.json
             /tmp/rustc.txt
             /tmp/bin.sha256
+
+  bootloader-rebuild-control:
+    # NEGATIVE CONTROL for the rebuild comparison: the parent source commits,
+    # built with the same toolchain (1.98.0) that reproduces the distributed
+    # payload's length and ECB structure from 69bf1f0, are expected to DIFFER.
+    # Non-gating research job.
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: [77bd40c8b3b3d2774775e7ebe4bfa30768f3aad0, 6b62129b7a2fcb74f73e690e357c2f3cde255ef6]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build upstream commit with Rust 1.98.0
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal --target thumbv7em-none-eabihf --component llvm-tools
+          git clone -q https://github.com/edco/mc-101-re /tmp/up && git -C /tmp/up checkout -q ${{ matrix.commit }}
+          cd /tmp/up/mc-101-boot
+          CARGO_TARGET_DIR=/tmp/target cargo +1.98.0 build --release --locked --target thumbv7em-none-eabihf -p mc101-boot
+          OBJCOPY=$(find "$(rustc +1.98.0 --print sysroot)" -name llvm-objcopy -type f | head -1)
+          "$OBJCOPY" -O binary /tmp/target/thumbv7em-none-eabihf/release/mc101-boot /tmp/mc101-boot.bin
+          ls -l /tmp/mc101-boot.bin; sha256sum /tmp/mc101-boot.bin
+      - name: Compare (expected DIFFERENT)
+        run: |
+          python3 tools/firmware-analysis/boot_fingerprint.py compare /tmp/mc101-boot.bin \
+            --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json | tee /tmp/compare.json || true
+          { echo "### control: ${{ matrix.commit }} @ 1.98.0"; echo '```'; cat /tmp/compare.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
