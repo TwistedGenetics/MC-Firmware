@@ -8,6 +8,7 @@
 | **Vendored copy** | `third_party/edco-mc-101-re/` (LICENSE, README.md, `mc-101-boot/` without `xtask/`), hash-locked in `third_party/edco-mc-101-re.lock.json` |
 | **Related code reviewed** | `mc-1r1/` at the same commit (reference only); embedded-sdmmc **0.10.0** (see `research/fat32/EMBEDDED_SDMMC_ANALYSIS.md`) |
 | **Date / author** | 2026-12-01, Claude Code. **Not independently reviewed.** |
+| **Evidence classes** | source reading, host tests, CI builds, key-free ciphertext comparison, disassembly of upstream stubs. **No hardware evidence.** |
 | **Hardware involvement** | None |
 
 Line numbers below refer to files at the pinned commit (identical in the vendored copy), path
@@ -60,13 +61,21 @@ Provenance chain (from git history):
 | Timing | The xorpatch in `edco/mc-107` last changed in `78e6b7a` (2026-11-28 23:48:26 +1100, "Fix USB_INT_STAT bit 26 (SOF 8kHz storm) vs bit 30 (SET_CONFIG) and bit 25 (SUSPEND)"). The nearest source commit is `69bf1f0`, **9 minutes later**, with a matching subject. | circumstantial |
 | History granularity | mc-107 shipped xorpatches of 47,388 / 47,420 / 48,908 / 51,468 / 52,236 bytes (5 builds, 24–28 Nov). mc-101-re has only 3 commits touching mc-101-boot (`6b62129`, `77bd40c`, `69bf1f0`). Some distributed builds therefore have **no** corresponding published source commit. | confirmed (git) |
 | Extra change in source | The `69bf1f0` message also lists "SysTick priority" (`time.rs` +48/−4), which the mc-107 commit does not mention. Whether the final xorpatch includes it is unknown. | open |
-| Build reproduction | Not possible in this environment: no `thumbv7em-none-eabihf` std, no crates.io access, no pinned toolchain. A non-gating CI job builds it on GitHub runners — results in §8. | pending |
+| Build reproduction | Not possible in this sandbox (no `thumbv7em-none-eabihf` std, no crates.io access). Built on GitHub runners by the non-gating CI jobs `bootloader-rebuild` and `bootloader-rebuild-control`; results in §8. With **Rust 1.98.0**, `69bf1f0` gives a 51,972-byte binary (51,984 padded) whose length **and** ECB block-equality structure match the distributed payload. Every other toolchain tried, and the parent commit `77bd40c` with 1.98.0, differ. | CI build + key-free comparison |
 | Key-free comparison | The payload is 3DES-**ECB** of `mc101-boot.bin` padded to 16 bytes (`xtask/src/main.rs` L65-67, L177). ECB keeps the pattern of repeated 8-byte blocks, so length and block-equality structure can be compared **without the key**. Pinned in `mc101/bootloader/xorpatch_ecb_fingerprint.json`: 51,984 bytes, 6,498 blocks, 6,247 unique, structure SHA-256 `da6a012d…d280`. A match is necessary, not sufficient, for identity. | tool + data |
 | Structural plausibility | The ciphertext block `6b4c9a85 2c732831` occurs 67 times, all in the last 1.6 KiB. mc101-rex documents it as the ciphertext of an all-zero block under this key, so the payload has zero-filled tail regions. Blocks 20–31 repeat one value: fill after the entry stub. Blocks 34–95 repeat another: the vector table, consistent with `link.x`. | consistent |
 
-**Conclusion:** `69bf1f0` is the **probable** source of the distributed bootloader. That is not
-established. TG-001 remains open until a rebuild matches length and structure, or upstream
-confirms the commit.
+**Conclusion:** `69bf1f0` built with Rust 1.98.0 is **very probably** the distributed bootloader.
+The rebuild matches the payload's length (51,984 bytes) and the position of every repeated
+8-byte block (structure SHA-256 `da6a012d…d280`). The negative controls show the comparison
+discriminates: four other toolchains and the previous source commit all differ.
+
+This is still **not byte identity**. ECB equality structure cannot show that two different
+plaintext blocks are the *same* different blocks. Byte identity needs either:
+- the 3DES key: a stock C0A container and a boot-ROM dump, which is a TG-016 legal and hardware decision; or
+- upstream confirmation of the exact commit and toolchain behind `78e6b7a`.
+
+TG-001 therefore moves to **Independent review required**, not closed.
 
 ## 3. Boot behaviour relevant to recovery (`core0/src/main.rs`)
 
@@ -208,7 +217,7 @@ Detail: `research/sd-card/SD_DRIVER_ANALYSIS.md`.
 ### Research requirements
 
 - **R-B1:** Read the SDHI version register (`0x4000_51C4`) on hardware. A read-only probe could use the existing mc-101-boot display or a SysEx dump. Requires product-owner approval.
-- **R-B2:** Rebuild and compare (§8). If it does not match, ask upstream for the exact commit and toolchain behind `78e6b7a`'s xorpatch.
+- **R-B2:** Rebuild and compare (§8): done; 1.98.0 is CONSISTENT. Remaining: ask upstream to confirm the commit and toolchain behind `78e6b7a`'s xorpatch, and to add a `rust-toolchain.toml` (C-7).
 - **R-B3:** Upstream issue candidates: B-10, B-11, B-12, B-20, B-28; embedded-sdmmc upgrade (E-01 in the embedded-sdmmc analysis).
 
 ## 5. mc-1r1 comparison (same commit)
@@ -234,7 +243,7 @@ is worth adopting in any future firmware that mixes FS access with MSC.
 | C-4 | Reject MC1P records outside an allow-list, and non-zero flags | `firmware_cfg.rs` / `main.rs` | Medium |
 | C-5 | Reject (not drop) invalid paths and >4 patches; show an LCD message | `firmware_cfg.rs` | Medium |
 | C-6 | Check R1 status bits on data commands | `sd.rs` | Low |
-| C-7 | Add `rust-toolchain.toml` pinning the toolchain used for releases | repo | Medium (reproducibility) |
+| C-7 | Add `rust-toolchain.toml` pinning the toolchain used for releases (1.98.0 reproduces the current payload structure, §8.1) | repo | Medium (reproducibility) |
 
 Spec §9 and the directive's rule apply: **no change to the SD driver is proposed for capacity
 reasons.** Nothing in S2's driver limits FAT32 SDXC up to 2 TB.
@@ -281,12 +290,52 @@ The tests now encode the corrected facts.
 | Target | `thumbv7em-none-eabihf` (hard-float ABI; `enable_fpu()` at boot) | `.cargo/config.toml` L2, `xtask` L9 |
 | Linker | `rust-lld`, `-C linker-flavor=ld.lld` (since `77bd40c`) | `.cargo/config.toml` L4-8 |
 | Profile | `opt-level="z"`, `lto=true`, `codegen-units=1`, `panic="abort"` | `Cargo.toml` L13-17 |
-| Toolchain | **not pinned** (no `rust-toolchain.toml`). Lower bound: embedded-sdmmc 0.10.0 needs Rust ≥ 1.87 (edition 2024) | embedded-sdmmc CHANGELOG 0.10.0 |
+| Toolchain | **not pinned** (no `rust-toolchain.toml`). Lower bound: embedded-sdmmc 0.10.0 needs Rust ≥ 1.87 (edition 2024). Rust **1.98.0** reproduces the payload structure (§8.1) | embedded-sdmmc CHANGELOG 0.10.0; CI |
 | Dependencies | `Cargo.lock` pins 100 packages with checksums, e.g. embedded-sdmmc 0.10.0 `3fc3ac32…ca30`, embassy-executor 0.10.0, embassy-usb 0.6.0 | `Cargo.lock` |
 | Build steps | `cargo build --release --target thumbv7em-none-eabihf -p mc101-boot` → objcopy `-O binary` → pad to 16 bytes | `xtask` L49-67 |
 | Memory placement | entry stub at `0x00FFFF00` (0x100 bytes), `.itcm` from `0x0100_0000` (≤ `0x0105_0000`, assertion), `.data`/`.bss` in SRAM0 `0x2000_0000` (≤ 128 KiB, assertion) | `link.x` |
 | Packaging | appended to stock App1_Main at `0x6035_65B0`; `bl` hook at `0x6000_001C`; C0A header CRC over the decrypted payload; 3DES-ECB with a key from the boot ROM. Requires Roland firmware **and** a boot-ROM dump: **not done here**. | `xtask` L80-247 |
 | Expected plaintext size | 51,984 bytes after padding (= MC1X `boot_len`) | xorpatch header |
-| Rebuild results | CI job `bootloader-rebuild` (stable and 1.97.0, non-gating): see `CHATGPT_HANDOVER.md` §6 | CI |
+| Rebuild results | See the table below | CI runs 46554092778, 46554431306 |
+
+### 8.1 Rebuild results (GitHub-hosted `ubuntu-24.04`, `cargo build --release --locked`)
+
+`.bin` = `llvm-objcopy -O binary` output (from the toolchain's own `llvm-tools`). "Padded" is
+the length after padding to 16 bytes, which is what the payload contains. The comparison is
+`tools/firmware-analysis/boot_fingerprint.py compare` against
+`mc101/bootloader/xorpatch_ecb_fingerprint.json`.
+
+| Source | rustc (commit, LLVM) | `.bin` bytes | Padded | `.bin` SHA-256 | Structure SHA-256 | Result |
+|---|---|---|---|---|---|---|
+| `69bf1f0` | 1.97.0 (`2d8144b78`, LLVM 22.1.6) | 52,196 | 52,208 | `0982160b…0246` | `7d9259da…78fa` | DIFFERENT |
+| `69bf1f0` | **1.98.0 (`88d9e12ae`, LLVM 22.1.8)** | **51,972** | **51,984** | `10c89097…dc39` | **`da6a012d…d280`** | **CONSISTENT** |
+| `69bf1f0` | 1.99.0 (`b940084d7`, LLVM 23.1.1) | 51,916 | 51,920 | `b12ef45f…8b53` | `6acc8b34…7343` | DIFFERENT |
+| `69bf1f0` | 1.100.0 (`0ef1bc386`, LLVM 23.1.5) | 51,908 | 51,920 | `1f5a3ea9…1135` | `fc81f5c3…282b` | DIFFERENT |
+| `69bf1f0` | 1.100.1 (`20ddd0171`, LLVM 23.1.5) | 51,652 | 51,664 | `c40e6fc7…8c8e` | `b8a5ce51…d44d` | DIFFERENT |
+| `77bd40c` (control) | 1.98.0 | 51,244 | 51,248 | `69c05e47…cd65` | `cadcb1a2…c597` | DIFFERENT (expected) |
+| `6b62129` (control) | 1.98.0 | — | — | — | — | build failed: links with `arm-none-eabi-ld` (pre-`77bd40c` config); job now installs `binutils-arm-none-eabi` |
+| Pinned payload | — | — | 51,984 | — | `da6a012d…d280` | reference |
+
+Full 1.98.0 rebuild fingerprint: 6,498 blocks, 6,247 unique, 77 repeated groups, identical to
+the pinned values.
+
+**Determinism:** each toolchain produced the same `.bin` SHA-256 in two separate CI runs
+(46554092778 and 46554431306). The build is deterministic for a fixed toolchain and lock file.
+
+**What this proves and what it does not:**
+- It shows the source plus Rust 1.98.0 and the locked dependencies are *sufficient* to produce
+  a binary with the same size and the same repeated-block layout as the distributed one.
+- The toolchain matters: the binary size moves by up to 544 bytes between releases.
+- It does not show byte identity (see §2).
+
+### 8.2 Hand-assembled code verified by disassembly
+
+`c1a_stub.rs` L231-255 holds two Thumb routines as raw halfwords. They were disassembled with
+`llvm-objdump --triple=thumbv7em` and decode as the comments describe:
+- `exact_stub`: `push {r4,lr}`; three literal loads (dst, src, len); a word-copy loop
+  (`ldr r4,[r1],#4` / `str r4,[r0],#4` / `subs r3,#4`); return `len` in r0; `pop {r4,pc}`.
+- skip stub: `mov r0,r3; bx lr`.
+
+No defect found. Class: disassembly evidence.
 
 No rebuilt bootloader will be installed on hardware without product-owner approval (directive §7).

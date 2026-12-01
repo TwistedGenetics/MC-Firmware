@@ -70,20 +70,29 @@ Whether flashing **only** `RPG69_C0A_up.bin` is sufficient (upstream says yes) o
 should be flashed is to be confirmed in HT-050; if in doubt, the full stock set is the
 conservative choice.
 
-### 4.2 Non-flashing fallbacks under MC-107 *(unknown — research items)*
-* Removing or renaming `/firmware/firmware.ini`: does mc-101-boot then start stock App1_Main
-  unpatched, or halt? **Unknown** (source not public). Would make a no-flash fallback; test only
-  after HT-002 has proven 4.1.
-* A `.pat` whose CRC or WRITE verification fails: does mc-101-boot refuse all patches and boot
-  stock, or halt? **Unknown.**
-* `[MULTI FX]` at power-on starts mc-101-boot's USB Mass Storage mode (upstream hardware-verified),
-  which lets the SD card be edited from a computer without removing it.
+### 4.2 Non-flashing fallbacks under MC-107 *(answered from source; unverified on hardware)*
+Answers come from mc-101-boot source @ `69bf1f0` (`docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md`
+§3). The distributed bootloader very probably matches that source, but this is not byte-proven
+(TG-001). Hardware confirmation: HT-033 and HT-034.
+
+| Situation | Behaviour from source | Fallback |
+|---|---|---|
+| `/firmware/firmware.ini` removed or renamed (or missing, unreadable, > 4,096 bytes, not UTF-8) | Starts **stock App1_Main, unpatched**, with no message (`main.rs` L67, L233-234, L335) | **Yes: a no-flash fallback to stock behaviour.** Confirm with HT-034 after HT-002 has proven §4.1 |
+| No card, unreadable card, exFAT, GPT, unsupported partition type | Same: stock, unpatched, no message (L228-231, L335) | Yes |
+| A listed `.pat` missing, too large, CRC or framing failure, or a WRITE whose expected CRC mismatches | **Halts** with an LCD message; nothing is applied (verify-then-apply, L254-256, L319-321, L431-458, L636) | Power off, remove the card, fix or remove `/firmware/` on a computer |
+| Partition typed FAT but holding a non-FAT boot sector; corrupt directory loop | **Halts** ("FAULT: PANIC") or hangs (TG-025) | Power off, remove the card |
+| `[MULTI FX]` held at power-on | mc-101-boot's USB Mass Storage mode; App1_Main does not start (L216-218, L844-884) | Edit the card from a computer without removing it |
+
+mc-101-boot contains no flash program or erase routine (source search for QSPI programming found
+only base-address constants), so none of these situations changes flash. Caveat: a `.pat` may
+write any address, including MMIO (TG-007), so this holds only for patches that pass
+`mc1p_check.py`. The §4.1 `[SHIFT]` path (Roland App0) is independent of all of these.
 
 ## 5. Recovery limitations (current knowledge)
 
 * No JTAG/SWD access is documented for the MC-101; no low-level recovery exists in this project.
 * App0 and the SD updater are Roland code; their card compatibility is unknown beyond the
-  documented SDHC support.
+  documented SDHC support. The mc-101-boot source says nothing about App0 (stack S1).
 * Sub-CPU firmware is out of scope; never update it.
 * The MC-707 has a different update container (`MC707_UPA_up.bin`) and none of this applies to it.
 

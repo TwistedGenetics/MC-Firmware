@@ -2,6 +2,35 @@
 
 All notable changes. Format: Keep a Changelog. Versions are provisional (see ROADMAP).
 
+## [Unreleased] — v0.0.2 bootloader source discovery (ChatGPT directive)
+
+### Added
+- Vendored `edco/mc-101-re` @ `69bf1f0` (`LICENSE`, `README.md`, `mc-101-boot/` minus `xtask/`), hash-locked; `snapshot.py` verifies every lock in `third_party/`.
+- `docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md`, `docs/architecture/MC101_STORAGE_ARCHITECTURE.md`,
+  `research/sd-card/SD_DRIVER_ANALYSIS.md`, `research/fat32/EMBEDDED_SDMMC_ANALYSIS.md`.
+- `tests/rust/bootloader_capacity.rs`: 16 host tests of the CSD decode, addressing, saturation, READ CAPACITY,
+  DMA and MSC arithmetic (decimal GB and binary GiB, 4 GB–2 TB), the H5-S3 signature table, and embedded-sdmmc 0.10.0's
+  past-end-of-volume allocation (with the upstream fix as control).
+- Key-free ECB fingerprint tool (`tools/firmware-analysis/boot_fingerprint.py`, `tgfw/ecbfp.py`) and the pinned
+  fingerprint of the distributed bootloader payload (`mc101/bootloader/xorpatch_ecb_fingerprint.json`).
+- CI: Rust capacity tests; upstream shared-crate host tests; non-gating bootloader rebuilds with Rust 1.97.0–1.100.1
+  plus negative controls (parent commits).
+- Issues TG-023…TG-032; hardware tests HT-033, HT-034; research probe RP-01 (not scheduled).
+
+### Changed
+- `firmware.ini` model (`tgfw/inifile.py`) now follows the bootloader's grammar and reports every silent drop.
+- Root-cause report rev. 2; issue register, handover, hardware checklist, licensing review, recovery §4.2,
+  system overview, roadmap, UPSTREAM, THIRD_PARTY_NOTICES updated.
+- CI control build for `6b62129` installs `binutils-arm-none-eabi` (that commit links with `arm-none-eabi-ld`).
+
+### Corrected
+- Rev. 1 documents said the mc-101-boot source was not public. It has been public in `edco/mc-101-re` since
+  2026-11-24 (A-01, TG-001, root-cause report, licensing review, UPSTREAM, bootloader README).
+- An earlier wording of the S3 lead attributed upstream's halfword loads to the SDHC C_SIZE path; they are on the SDSC path.
+
+### Not done
+- No firmware changes. No hardware tests. No bootloader installed or released. No independent review yet.
+
 ## [Unreleased] — v0.0.1 engineering foundation
 
 ### Added

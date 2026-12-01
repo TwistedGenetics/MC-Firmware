@@ -8,6 +8,7 @@
 | **Audit date** | 2026-12-01 |
 | **Auditor** | Claude Code (implementation role). **Not independently reviewed** — see `docs/engineering/CHATGPT_HANDOVER.md`. |
 | **Hardware involvement** | None. Every conclusion below is from static review, host-side parsing, host-side compilation or host-side disassembly. |
+| **Revision** | Rev. 2 (2026-12-01): **A-01 corrected**: the mc-101-boot source *is* public (edco/mc-101-re). See `docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md`. Rev. 1 text is kept below, struck through where wrong. |
 
 ## 1. Scope and method
 
@@ -33,8 +34,10 @@ Things that could **not** be done, and why:
   (Roland firmware, decrypted), the RowdyVoyeur `sites.json`, `arm-none-eabi-gcc` and Python
   `capstone`. None were available. `tools/build/rebuild_upstream.py` is prepared for the product
   owner (finding A-04).
-* **Audit the bootloader.** `mc-101-boot` source is not in the repository and was not found as a
-  public repository (finding A-01). Its binary is shipped only encrypted inside the xorpatch.
+* **Audit the bootloader** *(rev. 1 statement; corrected in rev. 2)*. ~~`mc-101-boot` source is not
+  in the repository and was not found as a public repository (finding A-01).~~ It is not in this
+  repository, but it **is** public in `edco/mc-101-re` (found by ChatGPT; my search only tried
+  guessed repository names). It is now audited separately: `docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md`.
 * **Check runtime patch application against the stock image.** WRITE records carry only a CRC-32
   of the expected original bytes; verifying them needs the stock decrypted image.
 
@@ -58,7 +61,7 @@ Power-on
             └─ normal → App1_Main container (flash 0x000C0000, 3DES-encrypted)
                  MC-107 install replaces this container with:
                  stock ciphertext + modified 8-byte hook block @0x78 + appended encrypted mc-101-boot
-                   └─ mc-101-boot (Rust; source not public)
+                   └─ mc-101-boot (Rust; source in edco/mc-101-re, see rev. 2 note on A-01)
                         ├─ [MULTI FX] held → USB Mass Storage of the SD card (own SD + USB stack)
                         ├─ reads /firmware/firmware.ini, streams .pat files from SD
                         ├─ applies mc107-0.pat to App1_Main in SDRAM (Core 0)
@@ -127,7 +130,23 @@ subprocess calls; no lock file anywhere in the repository.
 
 ### Potential risks
 
-**A-01 — Bootloader source is not published.** (High; auditability, licensing, Phase 1 blocker)
+**A-01 — ~~Bootloader source is not published.~~ Bootloader source lives in a separate repository; correspondence with the shipped binary unproven.** (rev. 2: Medium; provenance)
+
+> **Correction (rev. 2, 2026-12-01).** The rev. 1 finding below is **wrong in its premise.** The
+> source has been public at https://github.com/edco/mc-101-re (subtree `mc-101-boot/`) since commit
+> `6b62129` (2026-11-24). The search behind rev. 1 tried only guessed names (`edco/mc-101-boot` and
+> variants) and never listed the author's repositories. Current state:
+> - Source pinned at `69bf1f0`, MPL-2.0, vendored in `third_party/edco-mc-101-re/`.
+> - Consequence (1) below no longer holds: stack S2 is audited (bootloader audit §4).
+> - Consequence (2): the applier has **no** address range check (bootloader audit B-27, TG-007);
+>   it verifies all CRCs before applying (B-05); a failure halts (§3).
+> - Consequence (3) is reduced: Source Code Form exists. A Rust 1.98.0 rebuild of `69bf1f0` matches
+>   the shipped payload's length and ECB block structure, but byte identity is unproven, so the
+>   xorpatch is still not vendored (`docs/LICENSING_REVIEW.md` §5.2).
+> - Remaining action: upstream confirmation of the exact commit and toolchain (TG-001, TG-024).
+>
+> Rev. 1 text, kept for the record:
+
 `mc-101-boot` (SD driver `sd.rs`, FAT reader, `firmware_cfg.rs`, USB MSC `msc.rs`, `c1a_stub.rs`)
 is referenced throughout ROADMAP but absent from the repository; `github.com/edco/mc-101-boot`
 and close variants were not publicly reachable on 2026-12-01. It ships only as an encrypted
@@ -159,7 +178,8 @@ instructions that fault on an M4). Twisted Genetics builds must target `-mcpu=co
 `m_off = addr - base_addr` and slices a Python `bytearray` without range checks. A record below
 `base_addr` produces a negative offset, which Python silently interprets from the *end* of the
 buffer; a record above it is silently truncated. On the device, the equivalent applier writes
-physical memory. Whether `firmware_cfg.rs` range-checks is unknown (A-01). Positive: the
+physical memory. ~~Whether `firmware_cfg.rs` range-checks is unknown (A-01).~~ *Rev. 2:* it does
+not; framing and CRCs only (bootloader audit B-27). Positive: the
 reference does verify **all** WRITE CRCs before applying **any** record (two-pass). Mitigation in
 this project: `mc1p_check.py` rejects any record outside the target memory map, any unverified
 write outside a `patch_free` region, and wraparound.
@@ -292,7 +312,8 @@ for each WRITE_RAW record of mc107-0.pat:
 
 ## 7. Recommendations (ordered)
 
-1. Obtain `mc-101-boot` source (A-01) — prerequisite for auditing the SD path used on every MC-107 boot.
+1. ~~Obtain `mc-101-boot` source (A-01).~~ *Rev. 2:* source found and audited; confirm the
+   commit/toolchain behind the shipped binary with upstream (TG-001).
 2. Obtain written licence/authorship confirmation for `sample_chop.c` / `button_nav.c` (A-02).
 3. Pin a toolchain and reproduce the upstream `.pat` hashes on the product owner's machine (A-04, A-05) using `tools/build/rebuild_upstream.py`.
 4. Build a memory-ownership map with evidence before placing any new code in SDRAM (A-09, A-11, A-12).

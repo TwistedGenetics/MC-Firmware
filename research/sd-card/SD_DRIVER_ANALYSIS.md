@@ -96,8 +96,9 @@ Decimal vs binary capacities (TST `csd_v2_decimal_gb_capacities`, `csd_v2_binary
 
 - The register map and sequences in `sd.rs` were reverse-engineered from Roland's own code: App1 ITCM0 for registers, App0_UPD for DMA and init order (UPS). So S1 and S3 drive the **same controller**.
 - It does **not** tell us how Roland's code decodes capacity, which FAT implementation it uses, or which limits it enforces.
-- `mc-1r1/USB_STORAGE_HW.md` B.3 (UPS) locates **App1's own CSD capacity decode** at ITCM `0x01004DB0`. It records a card-type nibble that distinguishes type 2 ("SDHC"), and a block-count path described as "`[r2+0xA] >> 4` … with `lsl #14` scaling" using halfword loads.
-- That description is too terse to decide whether App1 keeps all 22 bits of C_SIZE. A 16-bit extraction is a plausible design for an "SDHC only" product (SDHC C_SIZE fits in 16 bits).
+- `mc-1r1/USB_STORAGE_HW.md` B.3 (UPS) locates **App1's own CSD capacity decode** at ITCM `0x01004DB0`. It records a card-type nibble that distinguishes type 2 ("SDHC") from types 0/1 (SDSC).
+- Upstream annotates the SDHC path as "`[r2+0xA] >> 4` (22-bit CSD v2 `C_SIZE` block-count field, with `lsl #14` scaling path)". The halfword loads (`ldrh`) it quotes belong to the **SDSC** path. The instruction sequence for the SDHC path, and how App1 stores the CSD in RAM, are not published, so the quoted offset and shift cannot be checked against the CSD bit layout.
+- Upstream therefore **claims** 22 bits, without the evidence needed to check it. A 16-bit extraction would still be a plausible design for an "SDHC only" product, because every SDHC C_SIZE fits in 16 bits. (Correction 2026-12-01: an earlier wording of this section attributed the halfword loads to the SDHC path.)
 - This is the most specific lead so far for a stack-S3 capacity limit (§7). Confirming it needs disassembly of decrypted App1 (TG-016) or hardware observation (HT-020).
 
 ## 7. Discriminating signature for hypothesis H5-S3 (16-bit C_SIZE in App1)

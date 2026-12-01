@@ -150,6 +150,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build upstream commit with Rust 1.98.0
         run: |
+          # 6b62129 predates the switch to rust-lld (77bd40c) and links with
+          # arm-none-eabi-ld from .cargo/config.toml.
+          sudo apt-get update -q && sudo apt-get install -y -q binutils-arm-none-eabi
           rustup toolchain install 1.98.0 --profile minimal --target thumbv7em-none-eabihf --component llvm-tools
           git clone -q https://github.com/edco/mc-101-re /tmp/up && git -C /tmp/up checkout -q ${{ matrix.commit }}
           cd /tmp/up/mc-101-boot

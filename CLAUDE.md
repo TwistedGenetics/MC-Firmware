@@ -25,6 +25,13 @@ summarises its binding rules.
 * Run `python -m unittest discover -s tests -t .` before committing.
 * Update `docs/engineering/ISSUE_REGISTER.md` and `docs/engineering/CHATGPT_HANDOVER.md` at each milestone.
 * Distinguish documentation / disassembly / simulation / hardware evidence in every report.
+* Before declaring any source or document "not public", list the author's repositories
+  (`gh repo list <owner>`, or the owner's GitHub page) and search code; guessed repository names are
+  not enough. (Lesson from TG-001 / A-01: mc-101-boot lived in `edco/mc-101-re`.)
+* Also run the Rust host tests before committing:
+  `rustc --edition 2021 --test tests/rust/bootloader_capacity.rs -o /tmp/bootcap && /tmp/bootcap`.
+* Keep decryption / key-derivation tooling (e.g. mc-101-re `xtask/`) out of the repository until the
+  product owner decides TG-016.
 
 ## Layout
 `mc101/` and `mc707/` are separate targets. `common/` only for code proven portable. Host tools in

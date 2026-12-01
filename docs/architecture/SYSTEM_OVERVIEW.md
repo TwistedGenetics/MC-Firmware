@@ -35,23 +35,29 @@ Boot ROM → App0 (flash sector 0; stock; never modified)
    ├─ [SHIFT]  → Roland SD update loader ............................ SD stack S1
    ├─ [EXIT]   → Sub-CPU update (never use)
    └─ normal   → C0A container (stock ciphertext + hook + mc-101-boot)
-                  mc-101-boot ........................................ SD stack S2
+                  mc-101-boot (source: edco/mc-101-re @69bf1f0) ...... SD stack S2
+                    ├─ card/FS/ini unusable → stock App1_Main, unpatched (silent)
                     ├─ [MULTI FX] → USB mass storage (mc-101-boot)
                     ├─ /firmware/firmware.ini → mc107-0.pat (Core 0), mc107-1.pat (Core 1, staged @0x61600000)
                     └─ App1_Main (patched in SDRAM) ................... SD stack S3
                          └─ [PROJECT] at power-on → stock USB Storage mode
 ```
 
-## SD subsystem *(this project's analysis — see research/sd-card/SD_CAPACITY_ROOT_CAUSE_REPORT.md)*
+## SD subsystem *(this project's analysis: `docs/architecture/MC101_STORAGE_ARCHITECTURE.md`, `research/sd-card/`)*
 
-* SD host controller: **not identified** in any public source.
-* Three independent SD stacks (S1 App0, S2 mc-101-boot, S3 App1_Main) — each needs its own
-  capacity qualification.
+* SD host controller: a **TMIO/SDHI-family register layout** at `0x4000_5000`, companion DMA FIFO
+  `0x4000_3000` on DMAC0 channel 3 (mc-101-boot source; every register offset is 2× the Linux
+  `tmio_mmc` offset). **No manufacturer or model claimed**; version register unread.
+* Three independent SD stacks (S1 App0, S2 mc-101-boot, S3 App1_Main), one controller. Each needs
+  its own capacity qualification.
+  - S2 source is public (`edco/mc-101-re` @ `69bf1f0`): no capacity limit up to 2 TB; MBR +
+    FAT16/FAT32 only; an unreadable card gives a silent stock boot.
+  - S1 and S3 are Roland code; unknown. S3 lead: CSD decode at App1 ITCM `0x0100_4DB0` (TG-028).
 * Roland specification: "SD Card (SDHC supported)".
 
 ## What is not known (and blocks later phases)
 
-* SD controller, driver and FAT implementation details (Phase 1, TG-012/TG-016).
+* Roland's own SD driver and FAT implementation (S1, S3) (Phase 1, TG-012/TG-016/TG-028).
 * Allocator / BSS bounds in SDRAM (TG-008), upper-SDRAM ownership (TG-010), sample memory format
   and size (TG-011) — Phase 3/4.
 * MC-707 architecture (Phase 5, TG-019).

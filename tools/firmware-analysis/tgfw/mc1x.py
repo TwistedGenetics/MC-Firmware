@@ -7,13 +7,16 @@
 """MC1X v2 (mc-101-boot xorpatch) header parser — metadata only.
 
 Layout derived from the consumer in upstream docs/index.html at the pinned
-commit (see UPSTREAM.md). There is no published specification and the
-producer (mc-101-boot xtask) source is not public, so every field below is
-"derived from the consumer", not "specified".
+commit (see UPSTREAM.md). There is no published specification. Cross-checked
+2026-12-01 against the producer, edco/mc-101-re @ 69bf1f0
+mc-101-boot/xtask/src/main.rs L212-244 (not vendored): every offset below
+agrees, the u16 at 0x006 is written as 0, hook_offset is written as 0x78, and
+boot_enc is the 3DES-ECB encryption of the boot binary zero-padded to 16 bytes
+(L65-67, L177).
 
     0x000  magic            b"MC1X"
     0x004  version          u16 (index.html requires 2)
-    0x006  (unused)         u16 (observed 0; not read by index.html)
+    0x006  (unused)         u16 (written as 0 by xtask; not read by index.html)
     0x008  sha256_in        32 bytes  expected SHA-256 of stock RPG69_C0A_up.bin
     0x028  sha256_out       32 bytes  expected SHA-256 of patched RPG69_C0A_up.bin
     0x048  stock_payload_len u32      bytes copied verbatim after the 96-byte header
