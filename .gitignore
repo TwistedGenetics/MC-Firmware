@@ -1,0 +1,62 @@
+# --- Never commit proprietary Roland firmware or anything derived from it ---
+*.bin
+*.BIN
+*.enc
+*.lzs
+*.zip
+vendor/
+dumps/
+extracts/
+**/RPG69_*
+**/MC707_*_up.*
+**/App1_Main*
+**/sdram1*
+**/idm1*
+**/bootrom*
+**/sector0*
+# boot ROM / key material must never enter the repository
+*.key
+*key_table*
+
+# --- Never commit personal sample libraries, projects or card images ---
+*.wav
+*.WAV
+*.aif
+*.aiff
+*.prj
+*.PRJ
+*.img
+*.iso
+*.dmg
+TGSDTEST/
+samples/
+projects/
+
+# --- Credentials ---
+.env
+.env.*
+*.pem
+*.p12
+credentials*.json
+.claude/settings.local.json
+
+# --- Build outputs ---
+/build/
+*.elf
+*.o
+*.map
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# --- Upstream snapshot is byte-exact; its own .gitignore is kept verbatim ---
+# (third_party/edco-mc-107/.gitignore ignores *.bin etc. inside the snapshot)
+
+# --- OS / editor noise ---
+.DS_Store
+._*
+Thumbs.db
+.idea/
+.vscode/

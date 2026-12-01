@@ -1,0 +1,106 @@
+{
+  "upstream": "https://github.com/edco/mc-107",
+  "commit": "7dbdc11c28d535cdaf7a873857be19dea8a0e925",
+  "commit_date": "2026-11-30T23:28:55+11:00",
+  "files": {
+    ".gitignore": {
+      "sha256": "8de76064d17634675d0b93d9b24ebbe9f865950ffed9e7fd57f67a1543ddbd0d",
+      "size": 68
+    },
+    "README.md": {
+      "sha256": "55ff0b7c9b7c354752bbf0ee511ccc3cb4bda5b4b4e490424bd38ef9a7eb5984",
+      "size": 14392
+    },
+    "ROADMAP.md": {
+      "sha256": "3b18dffe8807eb841d98bc6541f5316c0e0800f3519cfc4e3633a86a5c5085fb",
+      "size": 10692
+    },
+    "docs/firmware.ini": {
+      "sha256": "9579aa5c1e621af9c961c63cd6e257daffd073e834dd0eea6894f40e919961a0",
+      "size": 85
+    },
+    "docs/index.html": {
+      "sha256": "708e18592a33537b2b569eded184cbebcc022ea8f0e37c31fed3bdefd9091c0f",
+      "size": 13414
+    },
+    "docs/mc107-0.pat": {
+      "sha256": "473dee19b8feb3bebbf84bcb992fd425e1a93dea5f3bb9ac1f80d3f8410a1cb8",
+      "size": 18484
+    },
+    "docs/mc107-1.pat": {
+      "sha256": "5297b3b2cf97082875b5b97fdb66949d002e1676ba4a4a48c579ec3093a20e95",
+      "size": 712
+    },
+    "mc107/build.py": {
+      "sha256": "32d065a8fcff565518b99be5174a47d103c721d21c6a9ac61074ce87ace17669",
+      "size": 8303
+    },
+    "mc107/gen_mc107.py": {
+      "sha256": "8614e5cd663c648d645021d721a52870a74ee5ba40fcfc2425e7d09abfb3b111",
+      "size": 79360
+    },
+    "mc107/src/button_nav.c": {
+      "sha256": "875035dea37b0a4fad359e7b2e0b148f5769807b720527d6eafd30f4e1830f6c",
+      "size": 10758
+    },
+    "mc107/src/sample_chop.c": {
+      "sha256": "0c9f866d03da622ff968684b3e55ec2d98b80715b1a69a0c2ebbd265dbe8c0bd",
+      "size": 54987
+    },
+    "patches/firmware.ini": {
+      "sha256": "9579aa5c1e621af9c961c63cd6e257daffd073e834dd0eea6894f40e919961a0",
+      "size": 85
+    },
+    "patches/mc107-0.pat": {
+      "sha256": "473dee19b8feb3bebbf84bcb992fd425e1a93dea5f3bb9ac1f80d3f8410a1cb8",
+      "size": 18484
+    },
+    "patches/mc107-1.pat": {
+      "sha256": "5297b3b2cf97082875b5b97fdb66949d002e1676ba4a4a48c579ec3093a20e95",
+      "size": 712
+    },
+    "sdk/README.md": {
+      "sha256": "1ee79ee51b0edcfac7561cad6381114125a8876a0c20d2a3a573e624d471efaf",
+      "size": 1535
+    },
+    "sdk/ld/c0-itcm.ld": {
+      "sha256": "b6d5a56314db90557957b1026c323122398b383fc8c9f4da55771dd808805287",
+      "size": 1176
+    },
+    "sdk/ld/c0-sdram.ld": {
+      "sha256": "257f21c32246e66a05aee44c9bd46db48542ab0c33ebfafbfa0b069c490da046",
+      "size": 1357
+    },
+    "sdk/ld/c1-itcm.ld": {
+      "sha256": "914cce858a7424a60c9962037ce37e4723d6b0c27ffe8497e010df8004e3285b",
+      "size": 957
+    },
+    "sdk/ld/c1-sdram.ld": {
+      "sha256": "11a40094f660eab1c9d2621a3405caee2bc70d71c9c007434b3ee059a20e7375",
+      "size": 1159
+    },
+    "sdk/ld/stock_c0.ld": {
+      "sha256": "b13974eb797b3f3f02658d0dd1057a868b375c4af9f556e29ab2a2c36348526f",
+      "size": 1105
+    },
+    "sdk/mkpatch.py": {
+      "sha256": "eaaf213a532e57fd905a04328740722e930d9a5450071dceaf1f260d0079484c",
+      "size": 12925
+    }
+  },
+  "excluded": {
+    "docs/mc101-boot.xorpatch": {
+      "sha256": "0465c4decd2e01e04782eff96bbb7b7b553becd7fe6458ad05f01f563734a4de",
+      "size": 52236,
+      "reason": "Compiled + encrypted mc-101-boot (MPL-2.0 per upstream README) whose Source Code Form is not published; redistributing it would require us to provide/point to source (MPL-2.0 s3.2). Referenced by URL and hash only. See docs/LICENSING_REVIEW.md s5."
+    }
+  },
+  "related": {
+    "RowdyVoyeur/mc101-rex": {
+      "url": "https://github.com/RowdyVoyeur/mc101-rex",
+      "commit": "721b088012b3f8fd85e2e421915ab6b9753f0909",
+      "commit_date": "2026-11-22T21:20:41+00:00",
+      "use": "reference only (RE documentation, origin of sample_chop.c/button_nav.c, 8-track/manifest/sites.json consumed by upstream build.py); not vendored"
+    }
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "schema": "tg-firmware-target/1",
+  "target_id": "mc101-v1.82",
+  "device": "Roland MC-101",
+  "firmware_version": "1.82",
+  "firmware_build_note": "System Version 1.82 (Build 14423, 2023-05-17) per RowdyVoyeur/mc101-rex docs/system_architecture_and_boot_flow.md — upstream-claimed",
+  "never_flash_on": ["Roland MC-707"],
+  "stock_files": {
+    "source": "Roland MC-101 System Program Ver.1.82 (mc101_sys_v182.zip) from https://www.roland.com/global/support/ — supplied by the product owner, never committed",
+    "files": [
+      {
+        "name": "RPG69_C0A_up.bin",
+        "role": "Core 0 App1_Main update container (encrypted)",
+        "size": 3499600,
+        "size_provenance": "derived: 96-byte header + stock_payload_len 3,499,440 (MC1X header) + 64-byte footer; matches mc101-rex docs",
+        "sha256": "ebdb8d987232a31972c881065254419187d586d73bb1c808e681b5dd278d8cf6",
+        "sha256_provenance": "asserted by upstream mc101-boot.xorpatch header field sha256_in at edco/mc-107@7dbdc11; NOT yet independently verified against a Roland download",
+        "sha256_status": "upstream-claimed"
+      },
+      {
+        "name": "RPG69_C0C_up.bin",
+        "role": "Core 0 QSPI content (tones, kits, init project)",
+        "size": 8388576,
+        "size_provenance": "mc101-rex docs/firmware_format_and_contents.md",
+        "sha256": null,
+        "sha256_status": "unknown — record on acquisition"
+      },
+      {
+        "name": "RPG69_C1A_up.bin",
+        "role": "Core 1 sound engine executables (idm1.bin, sdram1.bin; unencrypted)",
+        "size": 4194144,
+        "size_provenance": "mc101-rex docs/system_architecture_and_boot_flow.md",
+        "sha256": null,
+        "sha256_status": "unknown — record on acquisition"
+      },
+      {
+        "name": "RPG69_C1C_up.bin",
+        "role": "Core 1 wavetables / synthesis frameworks",
+        "size": 4194144,
+        "size_provenance": "mc101-rex docs/system_architecture_and_boot_flow.md",
+        "sha256": null,
+        "sha256_status": "unknown — record on acquisition"
+      }
+    ]
+  },
+  "memory_regions": [
+    {
+      "name": "C0_ITCM_STOCK", "core": "c0", "start": "0x01000000", "end": "0x010430A0", "role": "stock_image",
+      "status": "upstream-claimed",
+      "evidence": "sdk/ld/c0-itcm.ld ('stock ITCM0 end 0x0104_30A0'); mc101-rex c0_itcm dump 274,592 B"
+    },
+    {
+      "name": "ITCM0_LO", "core": "c0", "start": "0x010430A0", "end": "0x01050000", "role": "patch_free",
+      "status": "upstream-claimed",
+      "evidence": "upstream ROADMAP memory map; upper bound assumes Core 0 initial MSP stack never grows below 0x01050000 (2 KiB) — see audit finding A-11"
+    },
+    {
+      "name": "C0_MSP_STACK_ASSUMED", "core": "c0", "start": "0x01050000", "end": "0x01050800", "role": "reserved",
+      "status": "upstream-claimed",
+      "evidence": "MSP = 0x01050800 (mc101-rex); 2 KiB extent is an upstream assumption"
+    },
+    {
+      "name": "ITCM0_HI", "core": "c0", "start": "0x01050800", "end": "0x01080000", "role": "reserved",
+      "status": "unverified",
+      "evidence": "upstream proposes as future free region pending verification; mc101-rex lists it as 'ITCM scratch / stack / dynamic allocations' — treated as reserved until resolved (issue TG-009)"
+    },
+    {
+      "name": "APP1_MAIN_IMAGE", "core": "c0", "start": "0x60000000", "end": "0x603565B0", "role": "stock_image",
+      "status": "upstream-claimed",
+      "evidence": "App1_Main_decrypted.bin 3,499,440 B loaded at 0x60000000 (upstream ROADMAP, mc101-rex)"
+    },
+    {
+      "name": "C0_SDRAM_RUNTIME", "core": "c0", "start": "0x603565B0", "end": "0x60F80000", "role": "reserved",
+      "status": "upstream-claimed",
+      "evidence": "upstream ROADMAP: BSS, RTOS heap, UI buffers, Wave RAM; allocator upper bound not mapped (issue TG-008)"
+    },
+    {
+      "name": "SDRAM0_FREE", "core": "c0", "start": "0x60F80000", "end": "0x61000000", "role": "patch_free",
+      "status": "hardware-observed",
+      "evidence": "upstream ROADMAP/sdk c0-sdram.ld; MC-107 Core 0 patches boot here on upstream author's hardware. No published evidence that stock firmware never touches it (issue TG-008)"
+    },
+    {
+      "name": "C1_ITCM_STOCK", "core": "c1", "start": "0x01100000", "end": "0x0113B084", "role": "stock_image",
+      "status": "upstream-claimed",
+      "evidence": "idm1.bin 241,796 B at 0x01100000 (upstream ROADMAP, mc101-rex)"
+    },
+    {
+      "name": "ITCM1_FREE", "core": "c1", "start": "0x0113B084", "end": "0x01140000", "role": "patch_free",
+      "status": "upstream-claimed",
+      "evidence": "sdk/ld/c1-itcm.ld"
+    },
+    {
+      "name": "SDRAM1_IMAGE", "core": "c1", "start": "0x61000000", "end": "0x61389AFC", "role": "stock_image",
+      "status": "upstream-claimed",
+      "evidence": "sdram1.bin 3,709,724 B with 0x20-byte header stripped, loaded at 0x61000000 (mc107/build.py SDRAM1_BASE). mc101-rex quotes end 0x61389B1C (header not subtracted)"
+    },
+    {
+      "name": "MC107_C1_DSP_RELOC", "core": "c1", "start": "0x61389B20", "end": "0x61392000", "role": "patch_free",
+      "status": "hardware-observed",
+      "evidence": "mc107/build.py relocates the DSP output program to 0x61389FE0 (fill from 0x61389B20); outside the SDK's documented SDRAM1_FREE; 8-track audio reported working on upstream hardware (issue TG-008)"
+    },
+    {
+      "name": "SDRAM1_FREE", "core": "c1", "start": "0x61392000", "end": "0x61600000", "role": "patch_free",
+      "status": "upstream-claimed",
+      "evidence": "sdk/ld/c1-sdram.ld"
+    },
+    {
+      "name": "C1_PATCH_STAGING", "core": "c1", "start": "0x61600000", "end": "0x61700000", "role": "reserved",
+      "status": "upstream-claimed",
+      "evidence": "mc-101-boot STAGED_PATCH_ADDR (upstream ROADMAP); patches must not target the buffer they are staged in"
+    },
+    {
+      "name": "C1_APP1_REFERENCED", "core": "c1", "start": "0x61700000", "end": "0x61800000", "role": "reserved",
+      "status": "upstream-claimed",
+      "evidence": "upstream ROADMAP: '0x6170_0000+ is used by App1_Main'"
+    },
+    {
+      "name": "SDRAM_UPPER_SHARED", "core": "shared", "start": "0x61800000", "end": "0x62000000", "role": "reserved",
+      "status": "upstream-claimed",
+      "evidence": "mc101-rex: user sample Wave RAM 0x61800000-0x61FC5890; sdk stock_c0.ld places fw_cur_track_byte at 0x61800200; mc-101-boot C1A_TEMP_BUF at 0x61A00000 during boot (issue TG-010)"
+    },
+    {
+      "name": "SYSTEM_SRAM", "core": "shared", "start": "0x20000000", "end": "0x200C0000", "role": "reserved",
+      "status": "upstream-claimed", "evidence": "mc101-rex master address map"
+    },
+    {
+      "name": "IPC_MAILBOX", "core": "shared", "start": "0x01140000", "end": "0x01141000", "role": "reserved",
+      "status": "upstream-claimed", "evidence": "mc101-rex master address map"
+    },
+    {
+      "name": "BOOT_ROM", "core": "shared", "start": "0x01200000", "end": "0x01204000", "role": "reserved",
+      "status": "upstream-claimed", "evidence": "mc101-rex master address map"
+    },
+    {
+      "name": "QSPI1_AXI_APERTURE", "core": "shared", "start": "0x0C000000", "end": "0x0D000000", "role": "reserved",
+      "status": "upstream-claimed", "evidence": "mc101-rex master address map"
+    },
+    {
+      "name": "PERIPHERAL_MMIO", "core": "shared", "start": "0x40000000", "end": "0x50000000", "role": "mmio",
+      "status": "upstream-claimed", "evidence": "mc101-rex master address map (0x40000000-0x40105010 documented; USB bridge 0x40080900 per upstream README)"
+    }
+  ]
+}

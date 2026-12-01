@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Ed Coffey
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MC-107 Firmware Patcher (MC-101 v1.82)</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --border: #2a2f3d;
+      --text: #e6e9ef;
+      --muted: #9aa3b2;
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 2rem 1rem;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    h1 { margin: 0 0 0.4rem; font-size: 1.75rem; }
+    .sub { color: var(--muted); margin: 0 0 1.75rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .card h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+    .dropzone {
+      display: block;
+      width: 100%;
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--accent); }
+    input[type="file"] { display: none; }
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #111;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.1rem;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.95rem;
+      margin-right: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status {
+      margin-top: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      padding: 0.75rem;
+      border-radius: 8px;
+      background: #10131a;
+      border: 1px solid var(--border);
+    }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    code {
+      background: #10131a;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    ul, ol { padding-left: 1.25rem; margin: 0.5rem 0 0; }
+    li { margin-bottom: 0.4rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>MC-107 Firmware Patcher</h1>
+    <p class="sub">
+      100% client-side in-browser patcher for Roland MC-101 v1.82. No vendor files are uploaded or distributed.
+    </p>
+
+    <div class="card">
+      <h2>Step 1 — Select Stock <code>RPG69_C0A_up.bin</code> &amp; Download SD Card ZIP</h2>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="fwFile" accept=".bin" />
+        <div id="fileLabel">Click or drop stock <code>RPG69_C0A_up.bin</code> (3,499,600 bytes) here</div>
+      </label>
+      <div style="margin-top: 0.75rem;">
+        <button class="btn" id="patchBtn" disabled>Patch &amp; Download mc107-sdcard.zip</button>
+      </div>
+      <div class="status" id="status">Waiting for stock RPG69_C0A_up.bin...</div>
+    </div>
+
+    <div class="card">
+      <h2>Step 2 — Unzip to SD Card &amp; Flash Bootloader Once</h2>
+      <p style="margin-top:0;color:var(--muted)">
+        Your MC-101 must already be on <strong>stock firmware v1.82</strong> (flash all 4 stock v1.82 firmware files first if you have not already upgraded). You can revert to stock v1.82 at any time by flashing only the unmodified stock <code>RPG69_C0A_up.bin</code> via <code>[SHIFT]</code> + power-on.
+      </p>
+      <p style="margin-top:0;color:var(--muted)">
+        <code>mc107-sdcard.zip</code> contains:
+      </p>
+      <ul>
+        <li><code>/firmware/firmware.ini</code></li>
+        <li><code>/firmware/mc107/mc107-0.pat</code></li>
+        <li><code>/firmware/mc107/mc107-1.pat</code></li>
+        <li><code>RPG69_C0A_up.bin</code> (verified patched Core 0 bootloader)</li>
+      </ul>
+      <ol style="margin-top:0.75rem;">
+        <li>Simply <strong>unzip <code>mc107-sdcard.zip</code></strong> directly to the root of your MC-101 SD card.</li>
+        <li>Hold <code>[SHIFT]</code> while powering on to flash <code>RPG69_C0A_up.bin</code> (leave <code>RPG69_C1A</code> stock).</li>
+        <li>Delete <code>RPG69_C0A_up.bin</code> from the SD card root, then power on normally to boot MC-107.</li>
+        <li>Hold <code>[MULTI FX]</code> at power-on anytime to enter high-speed USB Mass Storage mode for SD card updates.</li>
+      </ol>
+      <p style="margin-top:0.75rem;margin-bottom:0;color:var(--muted)">
+        <strong>USB Vendor Driver (Windows &amp; macOS):</strong> For multichannel USB audio (<code>Vendor</code> mode), install the <strong>Roland MC-707 driver</strong> instead of the MC-101 driver. MC-107 uses the MC-707 USB Vendor Product ID (<code>0x0229</code>) to expose 20-channel audio output and 6-channel audio input.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const fwInput = document.getElementById("fwFile");
+    const dropzone = document.getElementById("dropzone");
+    const fileLabel = document.getElementById("fileLabel");
+    const patchBtn = document.getElementById("patchBtn");
+    const statusEl = document.getElementById("status");
+
+    let stockBuf = null;
+    let xorpatchBuf = null;
+    let inputShaHex = "";
+
+    function setStatus(msg, cls = "") {
+      statusEl.className = "status " + cls;
+      statusEl.textContent = msg;
+    }
+
+    function toHex(u8) {
+      return Array.from(u8).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function sha256Hex(u8) {
+      return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", u8)));
+    }
+
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(u8) {
+      let c = 0xffffffff;
+      for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    // Minimal uncompressed (STORE) ZIP builder — zero external dependencies.
+    function buildZip(entries) {
+      const enc = new TextEncoder();
+      const locals = [];
+      const centrals = [];
+      let offset = 0;
+
+      for (const { name, data } of entries) {
+        const nameBytes = enc.encode(name);
+        const crc = crc32(data);
+
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const ldv = new DataView(lh.buffer);
+        ldv.setUint32(0, 0x04034b50, true);
+        ldv.setUint16(4, 20, true);
+        ldv.setUint16(8, 0, true); // STORE
+        ldv.setUint32(14, crc, true);
+        ldv.setUint32(18, data.length, true);
+        ldv.setUint32(22, data.length, true);
+        ldv.setUint16(26, nameBytes.length, true);
+        lh.set(nameBytes, 30);
+        locals.push(lh, data);
+
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cdv = new DataView(ch.buffer);
+        cdv.setUint32(0, 0x02014b50, true);
+        cdv.setUint16(4, 20, true);
+        cdv.setUint16(6, 20, true);
+        cdv.setUint16(10, 0, true); // STORE
+        cdv.setUint32(16, crc, true);
+        cdv.setUint32(20, data.length, true);
+        cdv.setUint32(24, data.length, true);
+        cdv.setUint16(28, nameBytes.length, true);
+        cdv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+        centrals.push(ch);
+
+        offset += lh.length + data.length;
+      }
+
+      const cdSize = centrals.reduce((s, b) => s + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const edv = new DataView(eocd.buffer);
+      edv.setUint32(0, 0x06054b50, true);
+      edv.setUint16(8, entries.length, true);
+      edv.setUint16(10, entries.length, true);
+      edv.setUint32(12, cdSize, true);
+      edv.setUint32(16, offset, true);
+
+      return new Blob([...locals, ...centrals, eocd], { type: "application/zip" });
+    }
+
+    async function fetchBytes(path) {
+      const resp = await fetch(path);
+      if (!resp.ok) throw new Error(`Failed to fetch ${path} (${resp.status})`);
+      return new Uint8Array(await resp.arrayBuffer());
+    }
+
+    async function loadXorpatch() {
+      xorpatchBuf = await fetchBytes("mc101-boot.xorpatch");
+      const magic = String.fromCharCode(...xorpatchBuf.slice(0, 4));
+      if (magic !== "MC1X") throw new Error("Invalid xorpatch magic: " + magic);
+      const dv = new DataView(xorpatchBuf.buffer, xorpatchBuf.byteOffset, xorpatchBuf.byteLength);
+      const ver = dv.getUint16(4, true);
+      if (ver !== 2) throw new Error("Unsupported MC1X version: " + ver);
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      fileLabel.textContent = `${file.name} (${file.size.toLocaleString()} bytes)`;
+      stockBuf = new Uint8Array(await file.arrayBuffer());
+      try {
+        if (!xorpatchBuf) await loadXorpatch();
+        const expInSha = toHex(xorpatchBuf.slice(8, 40));
+        const expOutSha = toHex(xorpatchBuf.slice(40, 72));
+        inputShaHex = await sha256Hex(stockBuf);
+        if (inputShaHex !== expInSha) {
+          patchBtn.disabled = true;
+          setStatus(
+            `Input SHA-256 MISMATCH!\n` +
+            `  Expected input : ${expInSha}\n` +
+            `  Actual input   : ${inputShaHex}`,
+            "err"
+          );
+          return;
+        }
+        const dv = new DataView(xorpatchBuf.buffer, xorpatchBuf.byteOffset, xorpatchBuf.byteLength);
+        const bootLen = dv.getUint32(184, true);
+        setStatus(
+          `Input SHA-256  : ${inputShaHex} (MATCH)\n` +
+          `Expected output: ${expOutSha}\n` +
+          `Ready to apply mc-101-boot (${bootLen.toLocaleString()} B) and build mc107-sdcard.zip.`,
+          "ok"
+        );
+        patchBtn.disabled = false;
+      } catch (e) {
+        patchBtn.disabled = true;
+        setStatus("Error: " + e.message, "err");
+      }
+    }
+
+    fwInput.addEventListener("change", () => handleFile(fwInput.files[0]));
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("drag"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    patchBtn.addEventListener("click", async () => {
+      if (!stockBuf || !xorpatchBuf) return;
+      patchBtn.disabled = true;
+      try {
+        const dv = new DataView(xorpatchBuf.buffer, xorpatchBuf.byteOffset, xorpatchBuf.byteLength);
+        const expOutSha = toHex(xorpatchBuf.slice(40, 72));
+        const stockPayloadLen = dv.getUint32(72, true);
+        const headerXor = xorpatchBuf.slice(76, 172);
+        const hookOff = dv.getUint32(172, true);
+        const hookXor = xorpatchBuf.slice(176, 184);
+        const bootLen = dv.getUint32(184, true);
+        const bootEnc = xorpatchBuf.slice(188, 188 + bootLen);
+        const footer = xorpatchBuf.slice(188 + bootLen, 188 + bootLen + 64);
+
+        const out = new Uint8Array(96 + stockPayloadLen + bootLen + 64);
+        for (let i = 0; i < 96; i++) out[i] = stockBuf[i] ^ headerXor[i];
+        out.set(stockBuf.slice(96, 96 + stockPayloadLen), 96);
+        for (let i = 0; i < 8; i++) out[hookOff + i] ^= hookXor[i];
+        out.set(bootEnc, 96 + stockPayloadLen);
+        out.set(footer, 96 + stockPayloadLen + bootLen);
+
+        const outShaHex = await sha256Hex(out);
+        if (outShaHex !== expOutSha) {
+          setStatus(
+            `Output SHA-256 MISMATCH! Aborting download.\n` +
+            `  Input SHA-256   : ${inputShaHex} (MATCH)\n` +
+            `  Expected output : ${expOutSha}\n` +
+            `  Actual output   : ${outShaHex}`,
+            "err"
+          );
+          return;
+        }
+
+        const [iniBytes, pat0Bytes, pat1Bytes] = await Promise.all([
+          fetchBytes("firmware.ini"),
+          fetchBytes("mc107-0.pat"),
+          fetchBytes("mc107-1.pat"),
+        ]);
+
+        const zipBlob = buildZip([
+          { name: "firmware/firmware.ini", data: iniBytes },
+          { name: "firmware/mc107/mc107-0.pat", data: pat0Bytes },
+          { name: "firmware/mc107/mc107-1.pat", data: pat1Bytes },
+          { name: "RPG69_C0A_up.bin", data: out },
+        ]);
+
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "mc107-sdcard.zip";
+        a.click();
+        URL.revokeObjectURL(url);
+
+        setStatus(
+          `Input SHA-256  : ${inputShaHex} (MATCH)\n` +
+          `Output SHA-256 : ${outShaHex} (MATCH)\n` +
+          `Built mc107-sdcard.zip (${zipBlob.size.toLocaleString()} bytes) — unzip to your SD card root.`,
+          "ok"
+        );
+      } catch (e) {
+        setStatus("Error: " + e.message, "err");
+      } finally {
+        patchBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

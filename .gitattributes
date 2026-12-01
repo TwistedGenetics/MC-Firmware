@@ -1,0 +1,8 @@
+# Later lines override earlier ones for the same attribute.
+* text=auto eol=lf
+*.bat text eol=crlf
+# Binary patch containers must never be altered by line-ending conversion.
+*.pat binary
+*.xorpatch binary
+# Keep the upstream snapshot byte-exact on every platform (hashes are locked).
+third_party/** -text
