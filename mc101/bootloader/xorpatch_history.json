@@ -1,0 +1,161 @@
+{
+  "schema": "tg-ecb-fingerprint-history/1",
+  "description": "Key-free ECB fingerprints of every mc101-boot.xorpatch version in edco/mc-107 history (newest first). Lengths, counts and hashes only: no ciphertext or plaintext. Generated with tools/firmware-analysis/tgfw/ecbfp.py from git history of https://github.com/edco/mc-107 (history examined up to 7dbdc11).",
+  "generated": "2026-12-01",
+  "entries": [
+    {
+      "mc107_commit": "78e6b7afac9b5cab4b781f1ac571f1f3f91ad56a",
+      "commit_date": "2026-11-28 23:48:26 +1100",
+      "subject": "Fix USB_INT_STAT bit 26 (SOF 8kHz storm) vs bit 30 (SET_CONFIG) and bit 25 (SUSPEND)",
+      "file_sha256": "0465c4decd2e01e04782eff96bbb7b7b553becd7fe6458ad05f01f563734a4de",
+      "file_size": 52236,
+      "mc1x_version": 2,
+      "payload_sha256": "a4300d1d88d23db74266c21d7c56e287e03f3301dcf530502633be7bbdb98039",
+      "fingerprint": {
+        "length": 51984,
+        "blocks": 6498,
+        "unique_blocks": 6247,
+        "repeated_groups": 77,
+        "structure_sha256": "da6a012dad15012cf48caf9d78583e8dd9030f9f76a13861e77ddcbe45a5d280"
+      }
+    },
+    {
+      "mc107_commit": "15fe5af0890965e6cfff8b6723754a7d3d047f9b",
+      "commit_date": "2026-11-28 21:45:01 +1100",
+      "subject": "Route USB DMAC0 CH1 transfers through Core 0 SDRAM (0x6012_0000) and set MSP in Reset_Handler",
+      "file_sha256": "70d29d0a6e19ce4a09d6c68d6fd3f55e3b2f21146bc964edd7402f22fc761e93",
+      "file_size": 51468,
+      "mc1x_version": 2,
+      "payload_sha256": "509d526103939f945ef3077471c9834bf788340d056919df34e6456201355ab4",
+      "fingerprint": {
+        "length": 51216,
+        "blocks": 6402,
+        "unique_blocks": 6151,
+        "repeated_groups": 76,
+        "structure_sha256": "48e57e7bc651bd7ba18356570d47281ed90d743e016e10fb3e50fa37d322ef23"
+      }
+    },
+    {
+      "mc107_commit": "ceff0d219fe8eae2790a9a8b6b488e82c79f7d88",
+      "commit_date": "2026-11-28 21:31:59 +1100",
+      "subject": "Move USB MSC PING_PONG buffer to Core 0 SDRAM (0x6010_0000) to match mc-1r1",
+      "file_sha256": "d8ba6179399f2f6cda1b2550af0461449583cda3faa7c829599dd8c5fe51d901",
+      "file_size": 51468,
+      "mc1x_version": 2,
+      "payload_sha256": "8d874de081d95aed2a12a009529fc1df9fadcb95e97f0eb0552bc7a7e501408e",
+      "fingerprint": {
+        "length": 51216,
+        "blocks": 6402,
+        "unique_blocks": 6149,
+        "repeated_groups": 77,
+        "structure_sha256": "0674658e9834f32283f866ba41f570663785df060a72454061fe761d715d7bcb"
+      }
+    },
+    {
+      "mc107_commit": "1dd57912ae87a1c3d5abe8802dd1bcff9df2e1ce",
+      "commit_date": "2026-11-24 23:10:33 +1100",
+      "subject": "Move bootloader USB Mass Storage shortcut from [PROJECT] to [MULTI FX]",
+      "file_sha256": "3fe7d02bc8a975f743d7f403ddcab7c0b867de795ea5564933ad1f145346e444",
+      "file_size": 48908,
+      "mc1x_version": 2,
+      "payload_sha256": "bb71b63ea625fb97fb9265928ff54e49ffabd4fc29e24198bc6f3948ff54a724",
+      "fingerprint": {
+        "length": 48656,
+        "blocks": 6082,
+        "unique_blocks": 5816,
+        "repeated_groups": 86,
+        "structure_sha256": "1a5e07daf9a88e251f92f80b095da5a8ffaa6ee44264276d2a43bbb26eee5c2a"
+      }
+    },
+    {
+      "mc107_commit": "0b08c6227caf4ee7c95c6e96283551690faa9e16",
+      "commit_date": "2026-11-24 23:00:57 +1100",
+      "subject": "Restore Core 1 .pat staging to 0x6160_0000..0x616F_FFFF (0x6170_0000+ used by App1_Main)",
+      "file_sha256": "de13ad9c3ca0443b6b41bef4801b253149dfcdd9652bf72bab5b9ac8cd7689d9",
+      "file_size": 48908,
+      "mc1x_version": 2,
+      "payload_sha256": "b8c304455c7b627404e2a9003aba48bd5c2b5ba32ee4ffba565f1cc29847abf2",
+      "fingerprint": {
+        "length": 48656,
+        "blocks": 6082,
+        "unique_blocks": 5816,
+        "repeated_groups": 86,
+        "structure_sha256": "1a5e07daf9a88e251f92f80b095da5a8ffaa6ee44264276d2a43bbb26eee5c2a"
+      }
+    },
+    {
+      "mc107_commit": "9cb1f7144acb4056157482dbef47a3dc0a13b260",
+      "commit_date": "2026-11-24 22:51:37 +1100",
+      "subject": "Keep Core 1 .pat staging in safe 0x6170_0000..0x617F_FFFF (1 MiB) window",
+      "file_sha256": "d921418ed3cf50efb4dc67329db531e1b3e982b4ef2984ed707dc79facfe3d78",
+      "file_size": 48908,
+      "mc1x_version": 2,
+      "payload_sha256": "a8ca4572d890cfd5b23c259f0f0f4022804c041cd657165c6913f754fca3e841",
+      "fingerprint": {
+        "length": 48656,
+        "blocks": 6082,
+        "unique_blocks": 5816,
+        "repeated_groups": 86,
+        "structure_sha256": "1a5e07daf9a88e251f92f80b095da5a8ffaa6ee44264276d2a43bbb26eee5c2a"
+      }
+    },
+    {
+      "mc107_commit": "c907b60ee0f1b2a4eb5ca1fef9684e3be54000d4",
+      "commit_date": "2026-11-24 22:36:24 +1100",
+      "subject": "Stream .pat files into 0x61A0_0000 (5 MiB max) and expand SDRAM1_FREE to ~4.43 MiB",
+      "file_sha256": "277402ea0247324f38f251f3185e11520425b810eacbe1e39ed4c59198253bfe",
+      "file_size": 48908,
+      "mc1x_version": 2,
+      "payload_sha256": "1c48d84c49a5cc8f79c11b87d37d02c34264faa0629b317a72c0c019137dddc8",
+      "fingerprint": {
+        "length": 48656,
+        "blocks": 6082,
+        "unique_blocks": 5816,
+        "repeated_groups": 86,
+        "structure_sha256": "1a5e07daf9a88e251f92f80b095da5a8ffaa6ee44264276d2a43bbb26eee5c2a"
+      }
+    },
+    {
+      "mc107_commit": "70e18a1d22d61ea2aafdb8722e02a73ebbf4e9ed",
+      "commit_date": "2026-11-24 21:52:14 +1100",
+      "subject": "Fix MC1X Word 20 header CRC-32 to use decrypted payload CRC",
+      "file_sha256": "2854c2b71c4653ff697fe345dde559a3b51d8f6b127fa363921cb15162d3ac81",
+      "file_size": 47420,
+      "mc1x_version": 2,
+      "payload_sha256": "171ff038a20157ea61b11f15a0a85f716e3287fb449438a07b4f37fa78893a29",
+      "fingerprint": {
+        "length": 47168,
+        "blocks": 5896,
+        "unique_blocks": 5659,
+        "repeated_groups": 65,
+        "structure_sha256": "649b5f334741d8734ea56fdada75df8c8d5573aa8402b2f44b8c68185373d73b"
+      }
+    },
+    {
+      "mc107_commit": "b0f8c24a2440ecf77b61ce9ad86a9b6b7ab08236",
+      "commit_date": "2026-11-24 21:33:32 +1100",
+      "subject": "Upgrade MC1X to v2 with input/output SHA-256 check and SD card ZIP packager",
+      "file_sha256": "89476409b0f577b4978bed2890f7373dcc3585409d8427911e18eb3b14af5769",
+      "file_size": 47420,
+      "mc1x_version": 2,
+      "payload_sha256": "171ff038a20157ea61b11f15a0a85f716e3287fb449438a07b4f37fa78893a29",
+      "fingerprint": {
+        "length": 47168,
+        "blocks": 5896,
+        "unique_blocks": 5659,
+        "repeated_groups": 65,
+        "structure_sha256": "649b5f334741d8734ea56fdada75df8c8d5573aa8402b2f44b8c68185373d73b"
+      }
+    },
+    {
+      "mc107_commit": "4c607c2b630ad06dbffc6e6a8530d06e43a41620",
+      "commit_date": "2026-11-24 01:07:09 +1100",
+      "subject": "Initial clean-room MC-107 release (MC1P v2, SDK, docs, ROADMAP)",
+      "file_sha256": "24a129a225f28322f680643887e67c2cd2dfaae52e2471b6b1a05e529733cfbb",
+      "file_size": 47388,
+      "mc1x_version": 1,
+      "fingerprint": null,
+      "note": "pre-v2 MC1X layout; payload not located (not analysed)"
+    }
+  ]
+}

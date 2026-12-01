@@ -64,18 +64,23 @@ Severity: Critical · High · Medium · Low. Priority: P1 (blocks current milest
   - Rebuild (CI runs 46554092778, 46554431306): `69bf1f0` with **Rust 1.98.0** gives 51,972 bytes
     (51,984 padded). Its length **and** 3DES-ECB block-equality structure (SHA-256 `da6a012d…d280`)
     match the distributed payload. Rust 1.97.0, 1.99.0, 1.100.0 and 1.100.1 differ; the parent commit
-    `77bd40c` with 1.98.0 differs. Builds are deterministic per toolchain. Audit §2, §8.1.
-  - Five xorpatch builds were distributed, but only three source commits exist: earlier builds have
+    `77bd40c` with 1.98.0 differs. Builds are deterministic per toolchain (3 runs). Audit §2, §8.1.
+  - Second pair: `6b62129` with 1.98.0 reproduces the length and structure of the 24 Nov distributed
+    generation (48,656 bytes, run 46556385482). Its content points to mc-107 `1dd5791`. Audit §2.1.
+  - Ten xorpatch versions were distributed, but only three source commits exist: most builds have
     no published source.
+  - **Calibration:** four distributed payloads (`c907b60`…`1dd5791`) share one structure while
+    differing in 3–5 ciphertext blocks (constant changes). Structure matching cannot see such edits.
 * **Not established:** byte identity. ECB structure cannot show that differing blocks hold the same
-  plaintext. That needs the key (stock C0A + boot-ROM dump: TG-016 decision) or upstream confirmation.
+  plaintext, and §2.1 shows constant-only edits occur in practice between distributed builds. That needs the key (stock C0A + boot-ROM dump: TG-016 decision) or upstream confirmation.
 * **Proposed correction:** (1) Independent review of the comparison method and results.
   (2) Ask Ed Coffey to confirm the commit and toolchain behind `78e6b7a`, and to add a
   `rust-toolchain.toml` (TG-024). (3) Keep the xorpatch itself un-vendored until licensing review
   of its Roland-derived container is complete.
 * **Validation:** Independent review accepts §2/§8.1 **and** either upstream confirmation or a
   key-based byte comparison. Do not close before then (directive).
-* **Source refs:** `docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md` §0-§2, §8; `mc101/bootloader/xorpatch_ecb_fingerprint.json`;
+* **Source refs:** `docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md` §0-§2.1, §8; `mc101/bootloader/xorpatch_ecb_fingerprint.json`,
+  `mc101/bootloader/xorpatch_history.json`;
   `tools/firmware-analysis/boot_fingerprint.py`; `.github/workflows/ci.yml` jobs `bootloader-rebuild`, `bootloader-rebuild-control`.
 
 ## TG-002 — Upstream ROADMAP sizes/record counts stale

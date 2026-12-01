@@ -77,6 +77,59 @@ class EcbFingerprintTests(unittest.TestCase):
         self.assertEqual(good.returncode, 0, good.stdout)
         self.assertEqual(bad.returncode, 1)
 
+    def test_cli_history_reports_every_matching_entry(self):
+        content = bytes(range(256)) * 2 + b"\x00" * 64
+        other = b"\x00" * 64 + bytes(range(256)) * 2
+        tool = _paths.REPO / "tools/firmware-analysis/boot_fingerprint.py"
+        fp_c = ecbfp.fingerprint(ecbfp.pad16(content)).to_json()
+        fp_o = ecbfp.fingerprint(ecbfp.pad16(other)).to_json()
+        hist = {"entries": [
+            {"mc107_commit": "a" * 40, "commit_date": "d1", "subject": "s1", "fingerprint": fp_c},
+            {"mc107_commit": "b" * 40, "commit_date": "d2", "subject": "s2", "fingerprint": fp_o},
+            {"mc107_commit": "c" * 40, "commit_date": "d3", "subject": "s3", "fingerprint": fp_c},
+            {"mc107_commit": "d" * 40, "commit_date": "d4", "subject": "v1", "fingerprint": None},
+        ]}
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            (td / "h.json").write_text(json.dumps(hist))
+            (td / "c.bin").write_bytes(content)
+            r = subprocess.run([sys.executable, str(tool), "compare", str(td / "c.bin"),
+                                "--history", str(td / "h.json")], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            got = [m["mc107_commit"][0] for m in json.loads(r.stdout)["history_matches"]]
+            self.assertEqual(got, ["a", "c"])
+            (td / "n.bin").write_bytes(b"\x07" * 300)
+            r = subprocess.run([sys.executable, str(tool), "compare", str(td / "n.bin"),
+                                "--history", str(td / "h.json")], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            r = subprocess.run([sys.executable, str(tool), "compare", str(td / "n.bin")],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2)
+
+    def test_history_file_is_consistent_with_pinned_fingerprint(self):
+        hist = json.loads((_paths.REPO / "mc101/bootloader/xorpatch_history.json").read_text())
+        pin = json.loads((_paths.REPO / "mc101/bootloader/xorpatch_ecb_fingerprint.json").read_text())
+        newest = hist["entries"][0]
+        self.assertEqual(newest["file_sha256"], pin["source"]["file_sha256"])
+        self.assertEqual(newest["fingerprint"], pin["fingerprint"])
+        for e in hist["entries"]:
+            if e["fingerprint"]:
+                self.assertEqual(e["fingerprint"]["length"] + 0xBC + 64, e["file_size"], e["mc107_commit"])
+
+    def test_xorpatch_reader_rejects_other_versions_and_bad_lengths(self):
+        xp = bytearray(fake_mc1x(ecbfp.pad16(b"abc" * 40)))
+        self.assertEqual(len(ecbfp.xorpatch_boot_payload(bytes(xp))) % 16, 0)
+        v1 = bytearray(xp)
+        struct.pack_into("<H", v1, 4, 1)
+        with self.assertRaises(ValueError):
+            ecbfp.xorpatch_boot_payload(bytes(v1))
+        long = bytearray(xp)
+        struct.pack_into("<I", long, 0xB8, len(xp))
+        with self.assertRaises(ValueError):
+            ecbfp.xorpatch_boot_payload(bytes(long))
+        with self.assertRaises(ValueError):
+            ecbfp.xorpatch_boot_payload(b"MC1X")
+
     def test_pinned_upstream_fingerprint_file(self):
         pin = json.loads((_paths.REPO / "mc101/bootloader/xorpatch_ecb_fingerprint.json").read_text())
         fp = pin["fingerprint"]

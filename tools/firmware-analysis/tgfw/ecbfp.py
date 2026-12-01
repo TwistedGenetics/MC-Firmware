@@ -89,8 +89,18 @@ def first_structural_difference(a: bytes, b: bytes) -> int | None:
 
 
 def xorpatch_boot_payload(xorpatch: bytes) -> bytes:
-    """Encrypted boot payload inside an MC1X v2 file (offset 0xBC, length at 0xB8)."""
-    if xorpatch[:4] != b"MC1X":
+    """Encrypted boot payload inside an MC1X v2 file (offset 0xBC, length at 0xB8).
+
+    Only version 2 is accepted: the first upstream release (mc-107 4c607c2)
+    used an older layout, and reading it with v2 offsets gives a meaningless
+    "payload".
+    """
+    if len(xorpatch) < 0xBC or xorpatch[:4] != b"MC1X":
         raise ValueError("not an MC1X file")
+    (version,) = struct.unpack_from("<H", xorpatch, 4)
+    if version != 2:
+        raise ValueError(f"MC1X version {version} not supported (need 2)")
     (boot_len,) = struct.unpack_from("<I", xorpatch, 0xB8)
+    if 0xBC + boot_len > len(xorpatch):
+        raise ValueError("boot_len runs past the end of the file")
     return xorpatch[0xBC:0xBC + boot_len]

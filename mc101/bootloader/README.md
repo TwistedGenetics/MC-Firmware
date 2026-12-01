@@ -17,13 +17,15 @@ found (root-cause report §9).
 
 | File | What it is |
 |---|---|
+| `xorpatch_history.json` | The same fingerprint for all 10 versions of the xorpatch in mc-107's history (MC1X v1 entry not analysed), plus file and payload SHA-256s. |
 | `xorpatch_ecb_fingerprint.json` | Key-free fingerprint of the bootloader payload inside upstream's `docs/mc101-boot.xorpatch` (mc-107 @ `7dbdc11`, SHA-256 `0465c4de…a4de`): padded length 51,984 bytes, 6,498 blocks, 6,247 unique, 77 repeated groups, structure SHA-256 `da6a012d…d280`. Contains no ciphertext or plaintext. |
 
 Create and compare fingerprints with `tools/firmware-analysis/boot_fingerprint.py`:
 
 ```sh
 python3 tools/firmware-analysis/boot_fingerprint.py xorpatch path/to/mc101-boot.xorpatch
-python3 tools/firmware-analysis/boot_fingerprint.py compare mc101-boot.bin --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json
+python3 tools/firmware-analysis/boot_fingerprint.py compare mc101-boot.bin \
+    --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json --history mc101/bootloader/xorpatch_history.json
 ```
 
 `CONSISTENT` means the same padded length and the same pattern of repeated 8-byte blocks, which
@@ -32,8 +34,10 @@ python3 tools/firmware-analysis/boot_fingerprint.py compare mc101-boot.bin --pin
 ## Current correspondence evidence (TG-001; independent review required)
 
 A Rust **1.98.0** rebuild of `69bf1f0` is `CONSISTENT` with the distributed payload. Rust 1.97.0,
-1.99.0, 1.100.0, 1.100.1 and the parent commit `77bd40c` are `DIFFERENT`. Table and SHA-256s:
-`docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md` §8.1.
+1.99.0, 1.100.0, 1.100.1 and the parent commit `77bd40c` are `DIFFERENT`. With the same toolchain
+the first commit `6b62129` matches the 24 Nov distributed generation. Four distributed builds that
+differ only in constants share one structure, which is the method's blind spot. Tables and
+SHA-256s: `docs/audits/MC101_BOOTLOADER_SOURCE_AUDIT.md` §2.1, §8.1.
 
 **No rebuilt bootloader is to be installed on hardware** without written product-owner approval
 naming that exact build.

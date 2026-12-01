@@ -124,7 +124,8 @@ jobs:
       - name: Compare with distributed payload (key-free)
         run: |
           python3 tools/firmware-analysis/boot_fingerprint.py compare /tmp/mc101-boot.bin \
-            --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json | tee /tmp/compare.json || true
+            --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json \
+            --history mc101/bootloader/xorpatch_history.json | tee /tmp/compare.json || true
           { echo "### mc-101-boot rebuild (${{ matrix.toolchain }})"; echo '```'; cat /tmp/rustc.txt /tmp/bin.sha256 /tmp/compare.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -138,8 +139,9 @@ jobs:
   bootloader-rebuild-control:
     # NEGATIVE CONTROL for the rebuild comparison: the parent source commits,
     # built with the same toolchain (1.98.0) that reproduces the distributed
-    # payload's length and ECB structure from 69bf1f0, are expected to DIFFER.
-    # Non-gating research job.
+    # payload's length and ECB structure from 69bf1f0, are expected to DIFFER
+    # from it. Each is also compared with every earlier distributed payload
+    # (xorpatch_history.json). Non-gating research job.
     runs-on: ubuntu-24.04
     continue-on-error: true
     strategy:
@@ -160,8 +162,10 @@ jobs:
           OBJCOPY=$(find "$(rustc +1.98.0 --print sysroot)" -name llvm-objcopy -type f | head -1)
           "$OBJCOPY" -O binary /tmp/target/thumbv7em-none-eabihf/release/mc101-boot /tmp/mc101-boot.bin
           ls -l /tmp/mc101-boot.bin; sha256sum /tmp/mc101-boot.bin
-      - name: Compare (expected DIFFERENT)
+      - name: Compare (expected DIFFERENT from the current payload; history matches reported)
         run: |
+          # 6b62129 @ 1.98.0 matched the 2026-11-24 generation (c907b60..1dd5791) in run 46556385482.
           python3 tools/firmware-analysis/boot_fingerprint.py compare /tmp/mc101-boot.bin \
-            --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json | tee /tmp/compare.json || true
+            --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json \
+            --history mc101/bootloader/xorpatch_history.json | tee /tmp/compare.json || true
           { echo "### control: ${{ matrix.commit }} @ 1.98.0"; echo '```'; cat /tmp/compare.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

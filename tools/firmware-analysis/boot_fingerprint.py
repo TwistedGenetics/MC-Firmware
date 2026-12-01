@@ -38,25 +38,49 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("file", type=Path)
     c = sub.add_parser("compare")
     c.add_argument("bin", type=Path, help="rebuilt mc101-boot.bin (flat objcopy output)")
-    c.add_argument("--pinned", type=Path, required=True)
+    c.add_argument("--pinned", type=Path, help="single pinned fingerprint (exit status follows this)")
+    c.add_argument("--history", type=Path,
+                   help="history file (mc101/bootloader/xorpatch_history.json): report every matching entry")
     args = ap.parse_args(argv)
+    if args.cmd == "compare" and not (args.pinned or args.history):
+        ap.error("compare needs --pinned and/or --history")
 
     if args.cmd == "xorpatch":
-        fp = ecbfp.fingerprint(ecbfp.xorpatch_boot_payload(args.file.read_bytes()))
-        print(json.dumps(fp.to_json(), indent=2))
+        try:
+            payload = ecbfp.xorpatch_boot_payload(args.file.read_bytes())
+        except ValueError as e:
+            print(f"error: {args.file}: {e}", file=sys.stderr)
+            return 2
+        print(json.dumps(ecbfp.fingerprint(payload).to_json(), indent=2))
         return 0
 
-    pinned = json.loads(args.pinned.read_text(encoding="utf-8"))["fingerprint"]
     cand = ecbfp.pad16(args.bin.read_bytes())
     fp = ecbfp.fingerprint(cand).to_json()
-    same_len = fp["length"] == pinned["length"]
-    same_struct = fp["structure_sha256"] == pinned["structure_sha256"]
-    result = "CONSISTENT" if same_len and same_struct else "DIFFERENT"
-    print(json.dumps({"candidate": fp, "pinned": pinned, "length_match": same_len,
-                      "structure_match": same_struct, "result": result,
-                      "note": "CONSISTENT means same length and same ECB block-equality pattern; "
-                              "it does not prove byte identity"}, indent=2))
-    return 0 if result == "CONSISTENT" else 1
+    out: dict = {"candidate": fp}
+    ok: bool
+    if args.pinned:
+        pinned = json.loads(args.pinned.read_text(encoding="utf-8"))["fingerprint"]
+        same_len = fp["length"] == pinned["length"]
+        same_struct = fp["structure_sha256"] == pinned["structure_sha256"]
+        result = "CONSISTENT" if same_len and same_struct else "DIFFERENT"
+        out.update({"pinned": pinned, "length_match": same_len,
+                    "structure_match": same_struct, "result": result})
+        ok = result == "CONSISTENT"
+    if args.history:
+        hist = json.loads(args.history.read_text(encoding="utf-8"))["entries"]
+        matches = [{"mc107_commit": e["mc107_commit"], "commit_date": e["commit_date"],
+                    "subject": e["subject"]}
+                   for e in hist
+                   if e.get("fingerprint")
+                   and e["fingerprint"]["length"] == fp["length"]
+                   and e["fingerprint"]["structure_sha256"] == fp["structure_sha256"]]
+        out["history_matches"] = matches
+        if not args.pinned:
+            ok = bool(matches)
+    out["note"] = ("CONSISTENT / a history match means same length and same ECB block-equality "
+                   "pattern; it does not prove byte identity")
+    print(json.dumps(out, indent=2))
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

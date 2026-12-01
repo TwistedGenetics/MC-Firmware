@@ -33,8 +33,11 @@ The previous milestone's handover (v0.0.1) is kept unchanged at the end of this 
    - `69bf1f0` + Rust 1.98.0 + `Cargo.lock` → 51,972 bytes (51,984 padded).
    - Length and 3DES-ECB block-equality structure match the distributed payload (structure SHA-256 `da6a012d…d280`).
    - Four other toolchains and the parent commit differ, so the comparison discriminates.
-   - Builds are deterministic per toolchain (same SHA-256 in two CI runs).
-   - **Not byte identity** (see A5).
+   - The earlier commit `6b62129`, same toolchain, reproduces the 24 Nov distributed generation:
+     two independent source/binary pairs match with Rust 1.98.0.
+   - Builds are deterministic per toolchain (same SHA-256 in three CI runs).
+   - **Not byte identity.** Real-data calibration: four distributed builds that differ only in
+     constants share one structure (A5).
 2. **S2 has no capacity limit up to 2 TB.** [source + host tests]
    - 22-bit C_SIZE, `u64` capacity, block addressing for SDHC/SDXC, READ CAPACITY(16) for USB MSC.
    - The only saturation is at exactly 2 TiB (theoretical).
@@ -65,6 +68,8 @@ The previous milestone's handover (v0.0.1) is kept unchanged at the end of this 
 | C-S3 | My first S3 write-up attributed upstream's `ldrh` loads to the SDHC path | They are on the SDSC path; upstream annotates the SDHC path as 22-bit. H5-S3 prior **not** raised |
 | C-TST | Two of my own test assertions were wrong on first run (MSC wrap threshold; out-of-volume cluster start) | Fixed against the arithmetic; audit §7 |
 | C-HT030 | HT-030 said "boots stock or hangs ⇒ cannot read the card" | Source says stock boot (silent) for unreadable cards; halt/hang are defects (TG-025) |
+| C-HIST | My audit draft said mc-107 shipped "5 builds" | 10 xorpatch versions in 5 sizes (audit §2.1) |
+| C-TOOL | `boot_fingerprint.py xorpatch` read any MC1X file with v2 offsets (it produced a meaningless result for the v1 file `4c607c2`) | Now rejects versions ≠ 2 and over-long `boot_len`; tests added |
 
 ### A4. Defects and risks recorded (new or changed)
 
@@ -95,9 +100,15 @@ Details, all SHA-256s and the method: bootloader audit §8. Summary (GitHub `ubu
 | `69bf1f0` | 1.100.0 (LLVM 23.1.5) | 51,908 | 51,920 | DIFFERENT |
 | `69bf1f0` | 1.100.1 (LLVM 23.1.5) | 51,652 | 51,664 | DIFFERENT |
 | `77bd40c` | 1.98.0 | 51,244 | 51,248 | DIFFERENT (negative control, expected) |
-| `6b62129` | 1.98.0 | — | — | build failed (needs `arm-none-eabi-ld`); CI now installs binutils |
+| `6b62129` | 1.98.0 | 48,644 | 48,656 | DIFFERENT from current; **matches the 24 Nov generation** (`c907b60`, `9cb1f71`, `0b08c62`, `1dd5791`) |
 
-CI runs: 46554092778 and 46554431306 (branch `research/mc101-boot-source`).
+CI runs: 46554092778, 46554431306, 46556385482 (branch `research/mc101-boot-source`). The first
+`6b62129` attempt failed for lack of `arm-none-eabi-ld`; the job now installs binutils.
+
+All ten distributed xorpatch versions are fingerprinted in `mc101/bootloader/xorpatch_history.json`;
+`boot_fingerprint.py compare --history` reports every match. Mapping (audit §2.1): `78e6b7a` ↔
+`69bf1f0`; 24 Nov generation ↔ `6b62129` (content points to `1dd5791`); `ceff0d2`, `15fe5af`,
+`b0f8c24`/`70e18a1` have no published source; `77bd40c` matches no distributed build.
 1.98.0 `.bin` SHA-256: `10c89097ac8f71eb9cd4dd10c7907b462d7fa0f3bb7bcabdb97d91fae947dc39`.
 
 **Limits of the method.**
@@ -107,6 +118,8 @@ CI runs: 46554092778 and 46554431306 (branch `research/mc101-boot-source`).
   repeated blocks.
 - It cannot show that non-repeated blocks are equal. A rebuild differing only inside unique blocks
   (for example a changed constant) would still be CONSISTENT.
+- This is not hypothetical: the four 24 Nov payloads have identical structure but differ in 3–5
+  ciphertext blocks, matching commit messages that change a staging address and a button constant.
 - Byte identity needs the key (TG-016) or upstream confirmation.
 
 ### A6. Coverage
@@ -130,7 +143,7 @@ writes: none).
 Local sandbox (Linux, Python 3.13, rustc 1.97.0):
 ```
 $ python3 -m unittest discover -s tests -t .
-Ran 58 tests in 0.911s
+Ran 61 tests in 1.057s
 OK
 
 $ python3 tools/upstream/snapshot.py verify
@@ -142,7 +155,7 @@ test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 ```
 (The 16 test names are listed in the bootloader audit §7.)
 
-CI (run 46554431306): host tests on ubuntu/macOS/Windows × Python 3.11/3.13 pass; `rust-capacity-tests`
+CI (runs 46554431306 and 46556385482): host tests on ubuntu/macOS/Windows × Python 3.11/3.13 pass; `rust-capacity-tests`
 16 passed (rustc 1.100.0); `upstream-bootloader-host-tests` (upstream `shared` crate, rustc 1.100.0):
 `verify_and_apply_mc1p_roundtrip ... ok`, `parse_firmware_ini_both_cores ... ok`, 2 passed; clang-18
 compile gate passes.
@@ -150,7 +163,8 @@ compile gate passes.
 ### A8. Specific review requests
 
 1. **ECB comparison:** is "same padded length + same block-equality structure + discriminating negative
-   controls" enough to move TG-001 to *Independent review required*? Check `tgfw/ecbfp.py`
+   controls + a second matching generation" enough to move TG-001 to *Independent review required*,
+   given the calibration that constant-only edits are invisible? Check `tgfw/ecbfp.py`
    (canonical labelling, padding) and `xorpatch_boot_payload` (offset `0xBC`, length at `0xB8`,
    as in `tgfw/mc1x.py`). Compare with upstream `xtask/src/main.rs` @ `69bf1f0`: L65-67 pad to
    16 bytes with zeros, L177 `encrypt_ecb` of the whole padded binary.

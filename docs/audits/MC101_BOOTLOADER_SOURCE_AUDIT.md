@@ -59,23 +59,61 @@ Provenance chain (from git history):
 | Evidence | Finding | Class |
 |---|---|---|
 | Timing | The xorpatch in `edco/mc-107` last changed in `78e6b7a` (2026-11-28 23:48:26 +1100, "Fix USB_INT_STAT bit 26 (SOF 8kHz storm) vs bit 30 (SET_CONFIG) and bit 25 (SUSPEND)"). The nearest source commit is `69bf1f0`, **9 minutes later**, with a matching subject. | circumstantial |
-| History granularity | mc-107 shipped xorpatches of 47,388 / 47,420 / 48,908 / 51,468 / 52,236 bytes (5 builds, 24–28 Nov). mc-101-re has only 3 commits touching mc-101-boot (`6b62129`, `77bd40c`, `69bf1f0`). Some distributed builds therefore have **no** corresponding published source commit. | confirmed (git) |
+| History granularity | mc-107 history holds **10** versions of the xorpatch (24–28 Nov), in 5 file sizes (47,388 / 47,420 / 48,908 / 51,468 / 52,236 bytes); 9 use MC1X v2, the first (`4c607c2`) an older layout. mc-101-re has only 3 commits touching mc-101-boot (`6b62129`, `77bd40c`, `69bf1f0`). Most distributed builds therefore have **no** published source commit (§2.1). *(Rev. 1 of this row said "5 builds"; that counted sizes, not files.)* | confirmed (git) |
 | Extra change in source | The `69bf1f0` message also lists "SysTick priority" (`time.rs` +48/−4), which the mc-107 commit does not mention. Whether the final xorpatch includes it is unknown. | open |
 | Build reproduction | Not possible in this sandbox (no `thumbv7em-none-eabihf` std, no crates.io access). Built on GitHub runners by the non-gating CI jobs `bootloader-rebuild` and `bootloader-rebuild-control`; results in §8. With **Rust 1.98.0**, `69bf1f0` gives a 51,972-byte binary (51,984 padded) whose length **and** ECB block-equality structure match the distributed payload. Every other toolchain tried, and the parent commit `77bd40c` with 1.98.0, differ. | CI build + key-free comparison |
+| Second generation | With the same toolchain, the first source commit `6b62129` reproduces the length and structure of the **24 Nov** distributed generation (48,656 bytes; §2.1). Two independent source/binary pairs match with one toolchain, which strongly suggests upstream builds with Rust 1.98.0. | CI build + key-free comparison |
+| Method calibration | The four 24 Nov payloads share **one** structure but their ciphertexts differ in 3–5 blocks. Their commit messages describe changed constants (staging address, boot shortcut). This shows on real data that the structure comparison **cannot** see constant-only edits. | measured (§2.1) |
 | Key-free comparison | The payload is 3DES-**ECB** of `mc101-boot.bin` padded to 16 bytes (`xtask/src/main.rs` L65-67, L177). ECB keeps the pattern of repeated 8-byte blocks, so length and block-equality structure can be compared **without the key**. Pinned in `mc101/bootloader/xorpatch_ecb_fingerprint.json`: 51,984 bytes, 6,498 blocks, 6,247 unique, structure SHA-256 `da6a012d…d280`. A match is necessary, not sufficient, for identity. | tool + data |
 | Structural plausibility | The ciphertext block `6b4c9a85 2c732831` occurs 67 times, all in the last 1.6 KiB. mc101-rex documents it as the ciphertext of an all-zero block under this key, so the payload has zero-filled tail regions. Blocks 20–31 repeat one value: fill after the entry stub. Blocks 34–95 repeat another: the vector table, consistent with `link.x`. | consistent |
 
-**Conclusion:** `69bf1f0` built with Rust 1.98.0 is **very probably** the distributed bootloader.
+**Conclusion:** `69bf1f0` built with Rust 1.98.0 is **very probably** the source of the distributed bootloader.
 The rebuild matches the payload's length (51,984 bytes) and the position of every repeated
 8-byte block (structure SHA-256 `da6a012d…d280`). The negative controls show the comparison
-discriminates: four other toolchains and the previous source commit all differ.
+discriminates between toolchains and between commits that change code layout. The same toolchain
+also reproduces an earlier generation from the earlier commit.
 
-This is still **not byte identity**. ECB equality structure cannot show that two different
-plaintext blocks are the *same* different blocks. Byte identity needs either:
+This is still **not byte identity**, and §2.1 shows why that matters: four distributed builds that
+differ only in a few constants have identical structure. The shipped binary could therefore be
+`69bf1f0` plus constant-only edits that were never committed. ECB equality structure cannot show
+that two different plaintext blocks are the *same* different blocks. Byte identity needs either:
 - the 3DES key: a stock C0A container and a boot-ROM dump, which is a TG-016 legal and hardware decision; or
 - upstream confirmation of the exact commit and toolchain behind `78e6b7a`.
 
 TG-001 therefore moves to **Independent review required**, not closed.
+
+### 2.1 Every distributed payload against the published source
+
+Fingerprints of all 10 xorpatch versions: `mc101/bootloader/xorpatch_history.json`. Rebuilds with
+Rust 1.98.0 (CI run 46556385482).
+
+| mc-107 commit | Date (+1100) | Payload (padded) | Structure SHA-256 | Published source reproducing length + structure |
+|---|---|---|---|---|
+| `78e6b7a` | 11-28 23:48 | 51,984 | `da6a012d…` | **`69bf1f0`** |
+| `15fe5af` | 11-28 21:45 | 51,216 | `48e57e7b…` | none published |
+| `ceff0d2` | 11-28 21:31 | 51,216 | `0674658e…` | none published |
+| `1dd5791` | 11-24 23:10 | 48,656 | `1a5e07da…` | **`6b62129`** (structure shared by the 4 rows below and this one) |
+| `0b08c62` | 11-24 23:00 | 48,656 | `1a5e07da…` | (`6b62129`: same structure) |
+| `9cb1f71` | 11-24 22:51 | 48,656 | `1a5e07da…` | (`6b62129`: same structure) |
+| `c907b60` | 11-24 22:36 | 48,656 | `1a5e07da…` | (`6b62129`: same structure) |
+| `70e18a1` | 11-24 21:52 | 47,168 | `649b5f33…` | none published (payload byte-identical to `b0f8c24`) |
+| `b0f8c24` | 11-24 21:33 | 47,168 | `649b5f33…` | none published |
+| `4c607c2` | 11-24 01:07 | MC1X v1 | — | not analysed |
+
+`77bd40c` (mc-101-re, 11-28 17:09) built with 1.98.0 gives 51,248 bytes and matches **no**
+distributed payload.
+
+**Calibration from real data.** The ciphertexts of the four 48,656-byte payloads differ from
+`c907b60` in 3 blocks (`9cb1f71`, `0b08c62`) or 5 blocks (`1dd5791`), always at the same offsets,
+with identical structure. Their commit messages describe constant changes: the Core 1 staging
+window (`0x6160_0000` / `0x6170_0000`) and the USB storage shortcut (`[PROJECT]` → `[MULTI FX]`).
+So a structure match cannot tell these builds apart.
+
+**Which of the four does `6b62129` correspond to?** By content, `1dd5791`: `6b62129` (committed
+33 minutes after it) uses `[MULTI FX]` (`main.rs` L209) and staging at `0x6160_0000`
+(`c1a_stub.rs` L25). By the commit messages, `[MULTI FX]` arrived in `1dd5791` and
+`0x6160_0000` was restored in `0b08c62`, so of the four only `1dd5791` has both. That is
+circumstantial (commit messages, not binaries).
 
 ## 3. Boot behaviour relevant to recovery (`core0/src/main.rs`)
 
@@ -296,7 +334,7 @@ The tests now encode the corrected facts.
 | Memory placement | entry stub at `0x00FFFF00` (0x100 bytes), `.itcm` from `0x0100_0000` (≤ `0x0105_0000`, assertion), `.data`/`.bss` in SRAM0 `0x2000_0000` (≤ 128 KiB, assertion) | `link.x` |
 | Packaging | appended to stock App1_Main at `0x6035_65B0`; `bl` hook at `0x6000_001C`; C0A header CRC over the decrypted payload; 3DES-ECB with a key from the boot ROM. Requires Roland firmware **and** a boot-ROM dump: **not done here**. | `xtask` L80-247 |
 | Expected plaintext size | 51,984 bytes after padding (= MC1X `boot_len`) | xorpatch header |
-| Rebuild results | See the table below | CI runs 46554092778, 46554431306 |
+| Rebuild results | See the table below | CI runs 46554092778, 46554431306, 46556385482 |
 
 ### 8.1 Rebuild results (GitHub-hosted `ubuntu-24.04`, `cargo build --release --locked`)
 
@@ -313,20 +351,21 @@ the length after padding to 16 bytes, which is what the payload contains. The co
 | `69bf1f0` | 1.100.0 (`0ef1bc386`, LLVM 23.1.5) | 51,908 | 51,920 | `1f5a3ea9…1135` | `fc81f5c3…282b` | DIFFERENT |
 | `69bf1f0` | 1.100.1 (`20ddd0171`, LLVM 23.1.5) | 51,652 | 51,664 | `c40e6fc7…8c8e` | `b8a5ce51…d44d` | DIFFERENT |
 | `77bd40c` (control) | 1.98.0 | 51,244 | 51,248 | `69c05e47…cd65` | `cadcb1a2…c597` | DIFFERENT (expected) |
-| `6b62129` (control) | 1.98.0 | — | — | — | — | build failed: links with `arm-none-eabi-ld` (pre-`77bd40c` config); job now installs `binutils-arm-none-eabi` |
+| `6b62129` (control) | 1.98.0 | 48,644 | 48,656 | `fb354556…6638` | `1a5e07da…c2a` | DIFFERENT from current payload; **matches the 24 Nov generation** (§2.1). Run 46556385482, after the job gained `binutils-arm-none-eabi` (the first attempt failed: pre-`77bd40c` config links with `arm-none-eabi-ld`) |
 | Pinned payload | — | — | 51,984 | — | `da6a012d…d280` | reference |
 
 Full 1.98.0 rebuild fingerprint: 6,498 blocks, 6,247 unique, 77 repeated groups, identical to
 the pinned values.
 
-**Determinism:** each toolchain produced the same `.bin` SHA-256 in two separate CI runs
-(46554092778 and 46554431306). The build is deterministic for a fixed toolchain and lock file.
+**Determinism:** each toolchain produced the same `.bin` SHA-256 in three separate CI runs
+(46554092778, 46554431306, 46556385482; 1.98.0 = `10c89097…dc39` each time). The build is
+deterministic for a fixed toolchain and lock file.
 
 **What this proves and what it does not:**
 - It shows the source plus Rust 1.98.0 and the locked dependencies are *sufficient* to produce
   a binary with the same size and the same repeated-block layout as the distributed one.
 - The toolchain matters: the binary size moves by up to 544 bytes between releases.
-- It does not show byte identity (see §2).
+- It does not show byte identity (see §2 and the calibration in §2.1).
 
 ### 8.2 Hand-assembled code verified by disassembly
 
