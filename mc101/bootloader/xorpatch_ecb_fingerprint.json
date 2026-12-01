@@ -1,0 +1,20 @@
+{
+  "schema": "tg-ecb-fingerprint/1",
+  "source": {
+    "repo": "https://github.com/edco/mc-107",
+    "commit": "7dbdc11c28d535cdaf7a873857be19dea8a0e925",
+    "file": "docs/mc101-boot.xorpatch",
+    "file_sha256": "0465c4decd2e01e04782eff96bbb7b7b553becd7fe6458ad05f01f563734a4de",
+    "last_changed_in": "78e6b7a (2026-11-28 23:48:26 +1100)"
+  },
+  "payload": "MC1X boot_enc (offset 0xBC, boot_len 51,984) = 3DES-ECB(mc101-boot.bin padded to 16 B)",
+  "fingerprint": {
+    "length": 51984,
+    "blocks": 6498,
+    "unique_blocks": 6247,
+    "repeated_groups": 77,
+    "structure_sha256": "da6a012dad15012cf48caf9d78583e8dd9030f9f76a13861e77ddcbe45a5d280"
+  },
+  "meaning": "A rebuilt mc101-boot.bin padded to 16 bytes must have this length and block-equality structure to be the same build. A match is necessary, not sufficient, for byte identity.",
+  "generated_by": "python tools/firmware-analysis/boot_fingerprint.py xorpatch <file>"
+}

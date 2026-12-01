@@ -6,16 +6,18 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Create or verify the lock file for the vendored upstream MC-107 snapshot.
+"""Create or verify lock files for vendored upstream snapshots in third_party/.
 
-    python tools/upstream/snapshot.py verify            # CI: every file matches the lock
-    python tools/upstream/snapshot.py lock --commit SHA --commit-date ISO --upstream URL
+    python tools/upstream/snapshot.py verify            # CI: every snapshot matches its lock
+    python tools/upstream/snapshot.py lock --name edco-mc-101-re --upstream URL \
+        --commit SHA --commit-date ISO [--tree SHA] [--subset PATH ...]
                                                          # maintainers only, after a reviewed re-sync
 
-The snapshot lives in third_party/edco-mc-107/ and must be a byte-exact copy of
-the pinned upstream commit (minus files listed under "excluded"). Any
-Twisted Genetics change to upstream code is made outside third_party/ so that
-MPL-2.0 file-level obligations stay easy to audit (see UPSTREAM.md).
+Each snapshot third_party/<name>/ must be a byte-exact copy of the pinned
+upstream commit (optionally only a declared subset of paths), minus files listed
+under "excluded" in third_party/<name>.lock.json. Twisted Genetics changes to
+upstream code are made outside third_party/ so MPL-2.0 file-level obligations
+stay auditable (see UPSTREAM.md).
 """
 
 from __future__ import annotations
@@ -27,8 +29,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SNAP = REPO / "third_party" / "edco-mc-107"
-LOCK = REPO / "third_party" / "edco-mc-107.lock.json"
+TP = REPO / "third_party"
 
 
 def file_hashes(root: Path) -> dict[str, dict]:
@@ -41,43 +42,62 @@ def file_hashes(root: Path) -> dict[str, dict]:
     return out
 
 
-def cmd_verify() -> int:
-    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+def verify_one(lock_path: Path) -> list[str]:
+    name = lock_path.name[: -len(".lock.json")]
+    snap = TP / name
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
     want = lock["files"]
-    have = file_hashes(SNAP)
+    have = file_hashes(snap)
     problems = []
     for rel, meta in want.items():
         if rel not in have:
-            problems.append(f"missing: {rel}")
+            problems.append(f"{name}: missing: {rel}")
         elif have[rel]["sha256"] != meta["sha256"]:
-            problems.append(f"modified: {rel}")
+            problems.append(f"{name}: modified: {rel}")
     for rel in have:
         if rel not in want:
-            problems.append(f"unexpected file in snapshot: {rel}")
+            problems.append(f"{name}: unexpected file in snapshot: {rel}")
     for rel in lock.get("excluded", {}):
-        if (SNAP / rel).exists():
-            problems.append(f"excluded file present (must not be vendored): {rel}")
+        if (snap / rel).exists():
+            problems.append(f"{name}: excluded file present (must not be vendored): {rel}")
+    if not problems:
+        print(f"snapshot OK: {name}: {len(want)} files match {lock['upstream']}@{lock['commit'][:12]}")
+    return problems
+
+
+def cmd_verify() -> int:
+    locks = sorted(TP.glob("*.lock.json"))
+    if not locks:
+        print("no snapshots found")
+        return 1
+    problems = []
+    for lk in locks:
+        problems += verify_one(lk)
     if problems:
         print("upstream snapshot verification FAILED:")
         for p in problems:
             print("  " + p)
         return 1
-    print(f"upstream snapshot OK: {len(want)} files match {lock['upstream']}@{lock['commit'][:12]}")
     return 0
 
 
 def cmd_lock(args: argparse.Namespace) -> int:
-    prev = json.loads(LOCK.read_text(encoding="utf-8")) if LOCK.exists() else {}
+    lock_path = TP / f"{args.name}.lock.json"
+    prev = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.exists() else {}
     lock = {
         "upstream": args.upstream,
         "commit": args.commit,
         "commit_date": args.commit_date,
-        "files": file_hashes(SNAP),
-        "excluded": prev.get("excluded", {}),
-        "related": prev.get("related", {}),
     }
-    LOCK.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {LOCK.relative_to(REPO)} ({len(lock['files'])} files)")
+    if args.tree:
+        lock["tree"] = args.tree
+    if args.subset:
+        lock["subset"] = args.subset
+    lock["files"] = file_hashes(TP / args.name)
+    lock["excluded"] = prev.get("excluded", {})
+    lock["related"] = prev.get("related", {})
+    lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {lock_path.relative_to(REPO)} ({len(lock['files'])} files)")
     return 0
 
 
@@ -86,9 +106,12 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("verify")
     lk = sub.add_parser("lock")
+    lk.add_argument("--name", default="edco-mc-107")
     lk.add_argument("--upstream", required=True)
     lk.add_argument("--commit", required=True)
     lk.add_argument("--commit-date", required=True)
+    lk.add_argument("--tree")
+    lk.add_argument("--subset", nargs="*")
     args = ap.parse_args(argv)
     return cmd_verify() if args.cmd == "verify" else cmd_lock(args)
 

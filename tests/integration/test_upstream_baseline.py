@@ -89,8 +89,31 @@ class PatchBaselineTests(unittest.TestCase):
         self.assertEqual(ini.patch_path("c1a"), "/firmware/mc107/mc107-1.pat")
 
     def test_firmware_ini_strictness(self):
+        # mirrors mc-101-boot firmware_cfg.rs: silent drops become reported problems
         ini = inifile.parse("[c0a]\npatch = firmware/x.bin\n[c2]\nfoo=1\n")
-        self.assertEqual(len(ini.problems), 4)
+        self.assertEqual(ini.c0a.patches, ["firmware/x.bin"])
+        self.assertEqual(len(ini.problems), 3)  # not .pat, ignored section, key outside section
+
+    def test_firmware_ini_bootloader_grammar(self):
+        text = ("[C0A] ; case-insensitive section\n"
+                "PATCH = \"/a.pat\", b.pat ,c.pat\n"
+                "patch = d.pat, e.pat   # fifth is dropped\n"
+                "patch = ../evil.pat\n"
+                "image = /fw/app.bin\n"
+                "[c1a]\n"
+                "patch=" + "x" * 97 + ".pat\n")
+        ini = inifile.parse(text)
+        self.assertEqual(ini.c0a.patches, ["a.pat", "b.pat", "c.pat", "d.pat"])
+        self.assertEqual(ini.c0a.image, "fw/app.bin")
+        self.assertEqual(ini.c1a.patches, [])
+        joined = " | ".join(ini.problems)
+        self.assertIn("4-patch limit", joined)
+        self.assertIn("'../evil.pat' is invalid", joined)
+        self.assertEqual(sum("silently dropped" in p for p in ini.problems), 3)
+
+    def test_firmware_ini_size_limit(self):
+        ini = inifile.parse("[c0a]\npatch = a.pat\n" + "#" * 5000 + "\n")
+        self.assertTrue(any("4096" in p for p in ini.problems))
 
 
 class CliTests(unittest.TestCase):

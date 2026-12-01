@@ -4,72 +4,126 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Minimal, strict parser for mc-101-boot ``firmware.ini``.
+"""Model of mc-101-boot's ``/firmware/firmware.ini`` parser, plus strict checks.
 
-The real parser lives in mc-101-boot (``shared/src/firmware_cfg.rs``), whose
-source is not public. Upstream ROADMAP.md names a host test
-``parse_firmware_ini_both_cores``; the only grammar evidence available is the
-shipped file itself::
+Reference implementation (now public): edco/mc-101-re @ 69bf1f0,
+``mc-101-boot/shared/src/firmware_cfg.rs`` L263-277 (``PathBuf96::from_str``),
+L301-313 (``push_patch``), L330-397 (``FirmwareConfig::parse``, ``strip_comment``),
+and ``mc-101-boot/core0/src/main.rs`` L67 (4,096-byte ``INI_BUF``).
 
-    [c0a]
-    patch = /firmware/mc107/mc107-0.pat
+``parse`` reproduces what the bootloader would *use*. Everything the
+bootloader would silently ignore or drop is reported in ``problems`` so our
+packaging never ships a file whose effect differs from its text:
 
-    [c1a]
-    patch = /firmware/mc107/mc107-1.pat
-
-This parser accepts exactly that shape and reports anything else, so that our
-packaging never emits a file whose interpretation by the bootloader is a guess.
+* sections other than [c0a]/[c1a] (case-insensitive) are ignored;
+* lines without '=' are ignored; keys other than image/firmware/patch are ignored;
+* '#' and ';' start a comment unless inside double quotes;
+* ``patch =`` takes a comma-separated list and may repeat; only the first
+  four patches per core are kept (MAX_PATCHES_PER_CORE = 4) — the rest are
+  dropped silently;
+* a path is trimmed, may be wrapped in double quotes, has leading '/' removed,
+  and is dropped silently if empty, longer than 96 bytes, or containing '..'
+  or a backslash;
+* a file larger than 4,096 bytes is not read at all: the bootloader then boots
+  stock App1_Main with no patches (main.rs L233).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-KNOWN_SECTIONS = ("c0a", "c1a")
-KNOWN_KEYS = ("patch",)
+MAX_PATH_LEN = 96
+MAX_PATCHES_PER_CORE = 4
+INI_BUF_LEN = 4096
+
+
+@dataclass
+class CoreConfig:
+    image: str | None = None
+    patches: list[str] = field(default_factory=list)
 
 
 @dataclass
 class FirmwareIni:
-    sections: dict[str, dict[str, str]] = field(default_factory=dict)
+    c0a: CoreConfig = field(default_factory=CoreConfig)
+    c1a: CoreConfig = field(default_factory=CoreConfig)
     problems: list[str] = field(default_factory=list)
 
     def patch_path(self, section: str) -> str | None:
-        return self.sections.get(section, {}).get("patch")
+        """First patch of a core, with the leading '/' the file uses (for packaging)."""
+        core = {"c0a": self.c0a, "c1a": self.c1a}[section]
+        return "/" + core.patches[0] if core.patches else None
 
 
-def parse(text: str) -> FirmwareIni:
+def _strip_comment(line: str) -> str:
+    in_quotes = False
+    for i, ch in enumerate(line):
+        if ch == '"':
+            in_quotes = not in_quotes
+        elif not in_quotes and ch in "#;":
+            return line[:i]
+    return line
+
+
+def _path(raw: str) -> str | None:
+    s = raw.strip()
+    if len(s) >= 2 and s.startswith('"') and s.endswith('"'):
+        s = s[1:-1]
+    s = s.strip().lstrip("/")
+    if not s or len(s.encode("utf-8")) > MAX_PATH_LEN or ".." in s or "\\" in s:
+        return None
+    return s
+
+
+def parse(text: str, size_bytes: int | None = None) -> FirmwareIni:
     ini = FirmwareIni()
-    current: str | None = None
+    size = size_bytes if size_bytes is not None else len(text.encode("utf-8"))
+    if size > INI_BUF_LEN:
+        ini.problems.append(f"file is {size} bytes; bootloader reads at most {INI_BUF_LEN} and would "
+                            "ignore the whole file (stock boot, no patches)")
+    section = None
     for lineno, raw in enumerate(text.splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith(("#", ";")):
+        line = _strip_comment(raw).strip()
+        if not line:
             continue
         if line.startswith("[") and line.endswith("]"):
-            current = line[1:-1].strip()
-            if current not in KNOWN_SECTIONS:
-                ini.problems.append(f"line {lineno}: unknown section [{current}]")
-            if current in ini.sections:
-                ini.problems.append(f"line {lineno}: duplicate section [{current}]")
-            ini.sections.setdefault(current, {})
+            name = line[1:-1].strip().lower()
+            section = name if name in ("c0a", "c1a") else None
+            if section is None:
+                ini.problems.append(f"line {lineno}: section [{name}] is ignored by the bootloader")
             continue
         if "=" not in line:
-            ini.problems.append(f"line {lineno}: not 'key = value': {raw!r}")
+            ini.problems.append(f"line {lineno}: no '=' — ignored by the bootloader: {raw!r}")
             continue
-        if current is None:
-            ini.problems.append(f"line {lineno}: key outside any section")
+        key, val = (p.strip() for p in line.split("=", 1))
+        if section is None:
+            ini.problems.append(f"line {lineno}: key outside [c0a]/[c1a] — ignored")
             continue
-        key, value = (p.strip() for p in line.split("=", 1))
-        if key not in KNOWN_KEYS:
-            ini.problems.append(f"line {lineno}: unknown key {key!r}")
-        if key in ini.sections[current]:
-            ini.problems.append(f"line {lineno}: duplicate key {key!r} in [{current}]")
-        if key == "patch":
-            if not value.startswith("/"):
-                ini.problems.append(f"line {lineno}: patch path {value!r} is not absolute")
-            if not value.lower().endswith(".pat"):
-                ini.problems.append(f"line {lineno}: patch path {value!r} does not end in .pat")
-            if any(ord(c) > 0x7E or ord(c) < 0x20 for c in value):
-                ini.problems.append(f"line {lineno}: non-ASCII or control character in path")
-        ini.sections[current][key] = value
+        core = getattr(ini, section)
+        k = key.lower()
+        if k in ("image", "firmware"):
+            if not val:
+                continue
+            p = _path(val)
+            if p is None:
+                ini.problems.append(f"line {lineno}: image path {val!r} is invalid and silently dropped")
+                continue
+            if core.image is not None:
+                ini.problems.append(f"line {lineno}: second image for [{section}] overrides the first")
+            core.image = p
+        elif k == "patch":
+            for item in val.split(","):
+                p = _path(item)
+                if p is None:
+                    ini.problems.append(f"line {lineno}: patch path {item.strip()!r} is invalid and silently dropped")
+                    continue
+                if len(core.patches) >= MAX_PATCHES_PER_CORE:
+                    ini.problems.append(f"line {lineno}: [{section}] patch {p!r} exceeds the "
+                                        f"{MAX_PATCHES_PER_CORE}-patch limit and is silently dropped")
+                    continue
+                if not p.lower().endswith(".pat"):
+                    ini.problems.append(f"line {lineno}: patch {p!r} does not end in .pat")
+                core.patches.append(p)
+        else:
+            ini.problems.append(f"line {lineno}: unknown key {key!r} — ignored by the bootloader")
     return ini

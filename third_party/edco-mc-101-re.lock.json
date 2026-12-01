@@ -1,0 +1,165 @@
+{
+  "upstream": "https://github.com/edco/mc-101-re",
+  "commit": "69bf1f0797e69bafe645642e071059c2e1dc710d",
+  "commit_date": "2026-11-28T23:57:30+11:00",
+  "tree": "1d7c57d6ffc9ba70d9065f7aff5c67917b5bd88e",
+  "subset": [
+    "LICENSE",
+    "README.md",
+    "mc-101-boot"
+  ],
+  "files": {
+    "LICENSE": {
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "size": 16726
+    },
+    "README.md": {
+      "sha256": "a22cf0b45c2807ebe7068b6dfd6508301ca24f96d8c582d0b6963b5fd99eba13",
+      "size": 7121
+    },
+    "mc-101-boot/.cargo/config.toml": {
+      "sha256": "0d1a318c940f8816265795c72f09275bc37b03667da049042fe34ba420aa6028",
+      "size": 143
+    },
+    "mc-101-boot/.gitignore": {
+      "sha256": "6dcce3938baeea50008305cefe2b47a55b805323e8023b61d9cf49706b910275",
+      "size": 39
+    },
+    "mc-101-boot/Cargo.lock": {
+      "sha256": "82ffabfd757897d7cbae25ec13f0721b70e3d496666f3ebb0afde3de845d22aa",
+      "size": 23526
+    },
+    "mc-101-boot/Cargo.toml": {
+      "sha256": "3697cd4b0f1ba1e276cb7a201147625d16dbe9c2634020c6f01ba822a5b697eb",
+      "size": 213
+    },
+    "mc-101-boot/Makefile": {
+      "sha256": "7fbe9bdfd73333a3b8b25cb66e87bcb98f2e1517f1262a8a4b6628daadbd9c2b",
+      "size": 412
+    },
+    "mc-101-boot/README.md": {
+      "sha256": "55e71f0626c8dac8f5ce8409e4c09a15ff2b4ab5e9836d69ce724e1c4faf9e66",
+      "size": 2017
+    },
+    "mc-101-boot/ROADMAP.md": {
+      "sha256": "3f0c32e78413ea4f1465926e9a6bf4f7cf6641ed458e8afa0b1fd3df053f3077",
+      "size": 6549
+    },
+    "mc-101-boot/core0/Cargo.toml": {
+      "sha256": "2cf4515b1a589ab07af64c524193adbe16b857fba8d086833f7aef79db51abd8",
+      "size": 734
+    },
+    "mc-101-boot/core0/build.rs": {
+      "sha256": "022c3b97abd8e0e6eff103ec990375ca7d398b13186fb9e83b4ecf1e012717f6",
+      "size": 279
+    },
+    "mc-101-boot/core0/link.x": {
+      "sha256": "18eb8342b72f206acb06e4f7d36b07dd0fee0355f387a2e6f3d5201702756dc7",
+      "size": 1611
+    },
+    "mc-101-boot/core0/src/c1a_stub.rs": {
+      "sha256": "9770df3f37826be61909a905c34e7662119925c336212465f7f74e0440fc7262",
+      "size": 10566
+    },
+    "mc-101-boot/core0/src/clocks.rs": {
+      "sha256": "a54b48e8dc962fd834dfba3f034779f0c1ad2d43386d5bed58fbb564b7e21ec3",
+      "size": 2793
+    },
+    "mc-101-boot/core0/src/display.rs": {
+      "sha256": "8c25ddc2418ece6f85125ea93e76cba70bf1a2318159c35d940ceb103580ab8b",
+      "size": 7934
+    },
+    "mc-101-boot/core0/src/dmac.rs": {
+      "sha256": "084276a8798c24d32ac0ac79061adddba26c0905dc91bd884627b319e8e71976",
+      "size": 892
+    },
+    "mc-101-boot/core0/src/fs.rs": {
+      "sha256": "025aec075f43e53223912e017ada1a776a3f9a6bff936652cebe53d6a9e08fef",
+      "size": 5605
+    },
+    "mc-101-boot/core0/src/hal/mod.rs": {
+      "sha256": "a692080b299ba327337edd71519cf0080054a1c8ba2a9ae682a82ae61fa57b14",
+      "size": 3008
+    },
+    "mc-101-boot/core0/src/main.rs": {
+      "sha256": "8734dc5489f039724a27d359f688c40a1c56d497900c57e9c33f34a52e06a43d",
+      "size": 31521
+    },
+    "mc-101-boot/core0/src/msc.rs": {
+      "sha256": "7cfa962f184148cb189da1f5a0ead12e1912bd9ca101dbfb8eb714d25d669cc6",
+      "size": 30088
+    },
+    "mc-101-boot/core0/src/panel.rs": {
+      "sha256": "902b5c89707c6381d182246813d99348e0b656ed75931af1ad9c583a0a4feae4",
+      "size": 9752
+    },
+    "mc-101-boot/core0/src/power.rs": {
+      "sha256": "3eb80fd9de179e3f80d83b4ad332bea46f96343ecbd90e10b0acf2e8713f26ed",
+      "size": 4457
+    },
+    "mc-101-boot/core0/src/sd.rs": {
+      "sha256": "ec4f7ae00229d3092234380145d9d172df65bb917345574310252541c3261572",
+      "size": 50010
+    },
+    "mc-101-boot/core0/src/time.rs": {
+      "sha256": "09f331a8742d9d5fcc981b82fa4dac17891a9d533ad16411f66a5d189de8288f",
+      "size": 5833
+    },
+    "mc-101-boot/core0/src/usb.rs": {
+      "sha256": "4a15359f5351bb6523306f29fa0db44aa929fef34cac7d68bca19be53d9041b9",
+      "size": 41091
+    },
+    "mc-101-boot/shared/Cargo.toml": {
+      "sha256": "49c4501fd0e65ca1fb47fd6319ee569fe41ed2a6f8753068f904f16116d635fb",
+      "size": 103
+    },
+    "mc-101-boot/shared/src/firmware_cfg.rs": {
+      "sha256": "2d0d093775049b10722c1ec7bfe779ddce1efb832d51cb046d082890a4da59af",
+      "size": 15617
+    },
+    "mc-101-boot/shared/src/ipc.rs": {
+      "sha256": "b11552fc5933725f55f142598d10f8946179543dbff2271c6330fd2e64e2b5a5",
+      "size": 4323
+    },
+    "mc-101-boot/shared/src/lib.rs": {
+      "sha256": "522505ab0a1180dd60e6c5c15ba40146fd20fab46bae207e07de770c28885058",
+      "size": 63
+    },
+    "mc-101-boot/shared/src/memmap.rs": {
+      "sha256": "9f9c1cee97f7c4f8fdfc09ac8e83db55843654a239539330672a4d2ba83edfeb",
+      "size": 11188
+    }
+  },
+  "excluded": {
+    "mc-101-boot/xtask/Cargo.lock": {
+      "sha256": "316611e73125e1d32882b250223bc82e1b30c89a4a3e60612283be69e107b59c",
+      "size": 155,
+      "reason": "Host packaging tool: builds and 3DES-encrypts the C0A container; des3.rs derives the Roland key from a user-supplied boot-ROM dump. Not needed to audit or rebuild mc-101-boot; not redistributed pending the product owner's decision on circumvention-related material (TG-016). Its 3 host tests were run from the upstream clone (all pass)."
+    },
+    "mc-101-boot/xtask/Cargo.toml": {
+      "sha256": "7a05f33a2823a7854e7a7e89ab998cccde45fa8c8c0500d082b327440286ba6d",
+      "size": 102,
+      "reason": "Host packaging tool: builds and 3DES-encrypts the C0A container; des3.rs derives the Roland key from a user-supplied boot-ROM dump. Not needed to audit or rebuild mc-101-boot; not redistributed pending the product owner's decision on circumvention-related material (TG-016). Its 3 host tests were run from the upstream clone (all pass)."
+    },
+    "mc-101-boot/xtask/src/des3.rs": {
+      "sha256": "725c91325a038b12bb4163e7e3f26bcaf23720c38bf99c85abff20a7cc9b8db4",
+      "size": 9159,
+      "reason": "Host packaging tool: builds and 3DES-encrypts the C0A container; des3.rs derives the Roland key from a user-supplied boot-ROM dump. Not needed to audit or rebuild mc-101-boot; not redistributed pending the product owner's decision on circumvention-related material (TG-016). Its 3 host tests were run from the upstream clone (all pass)."
+    },
+    "mc-101-boot/xtask/src/main.rs": {
+      "sha256": "fcf9bb56f8755fc4bd70ad69819ff6e39685b503ac85ee9366688a51f2d86234",
+      "size": 19433,
+      "reason": "Host packaging tool: builds and 3DES-encrypts the C0A container; des3.rs derives the Roland key from a user-supplied boot-ROM dump. Not needed to audit or rebuild mc-101-boot; not redistributed pending the product owner's decision on circumvention-related material (TG-016). Its 3 host tests were run from the upstream clone (all pass)."
+    }
+  },
+  "related": {
+    "mc-1r1": {
+      "path": "mc-1r1/",
+      "commit": "69bf1f0797e69bafe645642e071059c2e1dc710d",
+      "use": "reference only (App1_Main replacement skeleton); compared with mc-101-boot, not vendored"
+    },
+    "RowdyVoyeur/mc101-rex": {
+      "relation": "fork of this repository taken before mc-101-boot/mc-1r1 were added (PR #3 merged here as c236612)"
+    }
+  }
+}

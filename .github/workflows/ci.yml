@@ -70,3 +70,67 @@ jobs:
             clang --target=thumbv7em-none-eabi -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin \
                   -Wall -Wextra -c "$f" -o /tmp/latest-$(basename "$f" .c).o
           done
+
+  rust-capacity-tests:
+    # Transcribed mc-101-boot / embedded-sdmmc capacity arithmetic (tests/rust/), no dependencies.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: rustc --test tests/rust/bootloader_capacity.rs
+        run: |
+          rustc -vV
+          rustc --edition 2021 --test tests/rust/bootloader_capacity.rs -o /tmp/bootcap
+          /tmp/bootcap
+
+  upstream-bootloader-host-tests:
+    # Upstream's own host tests for firmware.ini parsing and MC1P verify/apply
+    # (third_party/edco-mc-101-re @ 69bf1f0, shared crate). Built outside the tree
+    # so the hash-locked snapshot is never modified.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: cargo test (mc1r1-shared, host)
+        run: |
+          rustc -vV
+          cp -r third_party/edco-mc-101-re/mc-101-boot/shared /tmp/shared
+          printf '\n[workspace]\n' >> /tmp/shared/Cargo.toml
+          cd /tmp/shared && CARGO_TARGET_DIR=/tmp/target cargo test --offline
+
+  bootloader-rebuild:
+    # RESEARCH, non-gating (TG-001 / TG-024): rebuild mc-101-boot from the vendored
+    # source and compare it, key-free, with the payload inside the distributed
+    # xorpatch (length + ECB block-equality structure). Upstream does not pin a
+    # Rust toolchain, so a mismatch may be a toolchain difference, not a source one.
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [stable, "1.97.0"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install ${{ matrix.toolchain }} --profile minimal --target thumbv7em-none-eabihf --component llvm-tools
+          rustc +${{ matrix.toolchain }} -vV | tee /tmp/rustc.txt
+      - name: cargo build --release --locked (thumbv7em-none-eabihf)
+        run: |
+          cp -r third_party/edco-mc-101-re/mc-101-boot /tmp/mc-101-boot
+          cd /tmp/mc-101-boot
+          CARGO_TARGET_DIR=/tmp/target cargo +${{ matrix.toolchain }} build --release --locked --target thumbv7em-none-eabihf -p mc101-boot
+          OBJCOPY=$(find "$(rustc +${{ matrix.toolchain }} --print sysroot)" -name llvm-objcopy -type f | head -1)
+          "$OBJCOPY" -O binary /tmp/target/thumbv7em-none-eabihf/release/mc101-boot /tmp/mc101-boot.bin
+          ls -l /tmp/mc101-boot.bin; sha256sum /tmp/mc101-boot.bin | tee /tmp/bin.sha256
+      - name: Compare with distributed payload (key-free)
+        run: |
+          python3 tools/firmware-analysis/boot_fingerprint.py compare /tmp/mc101-boot.bin \
+            --pinned mc101/bootloader/xorpatch_ecb_fingerprint.json | tee /tmp/compare.json || true
+          { echo "### mc-101-boot rebuild (${{ matrix.toolchain }})"; echo '```'; cat /tmp/rustc.txt /tmp/bin.sha256 /tmp/compare.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mc101-boot-rebuild-${{ matrix.toolchain }}
+          path: |
+            /tmp/mc101-boot.bin
+            /tmp/compare.json
+            /tmp/rustc.txt
+            /tmp/bin.sha256
