@@ -69,7 +69,14 @@ this project and need checking:
   differ across Python versions — CI compares two runs within one job instead of pinning it).
 * clang Cortex-M4 compile of upstream C: 0 warnings with `-Wall -Wextra`.
 * Disassembly scan of 14 WRITE_RAW blobs: 0 VFP instructions.
-* **CI has not yet run on GitHub** (macOS/Windows paths of the tools are untested).
+* **GitHub CI, first run (commit `a2d6551`, run 46551242626):** host tests passed on ubuntu, macOS
+  and Windows × Python 3.11 and 3.13 (on Windows the sparse-image tests skip by design). The C
+  compile check failed: the runner's clang 21.1.8 reports 8 `-Wunterminated-string-initialization`
+  diagnostics in upstream `sample_chop.c`, analysed as intentional fixed-width LCD buffers (audit
+  A-24). CI now gates on pinned clang-18 with `-Werror` and runs default clang non-fatally so new
+  diagnostics stay visible. Results of the follow-up run: see the CI history for the commit that
+  introduced this paragraph.
+* Raw-device code paths of `sdcap` remain untested on real cards on every OS (TG-022).
 * **Not run:** upstream from-source rebuild (no stock image, no arm-none-eabi-gcc/capstone here).
 
 ## 7. Hardware test results
@@ -85,7 +92,7 @@ this project and need checking:
 ## 9. Known limitations
 * SD controller, driver and FAT implementation are unanalysed (encrypted image).
 * Memory regions' "free" status is upstream-claimed or hardware-observed only (TG-008).
-* `sdcap` raw-device paths are untested on real cards and on macOS/Windows.
+* `sdcap` raw-device paths are untested on real cards (host tests pass on macOS/Windows/Linux).
 * `rebuild_upstream.py` has never executed.
 * CI actions pinned by tag, not SHA (TG-020).
 
@@ -102,6 +109,7 @@ recovery can fail on cards the runtime accepts) · TG-015 (recovery path unverif
 3. **FAT32 code:** check BPB offsets, fatgen103 formula, cluster-count thresholds, LFN checksum,
    `first_cluster_at_or_after`, and that `extents()` truncation to file size is correct.
 4. **Pattern classification:** can a real wraparound be misclassified as *stale* or *garbage*?
+8. **A-24:** confirm every consumer of the non-terminated arrays in `sample_chop.c` reads a fixed length.
 5. **Test design:** does the matrix (A–H, control) actually separate H1–H8? Is "layout B"
    (30 GiB partition on an SDXC card) a valid discriminator for card-level rejection?
 6. **Safety:** anything in the hardware checklist that could endanger the recovery path or data?

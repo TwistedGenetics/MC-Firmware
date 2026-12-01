@@ -25,7 +25,7 @@ Methods used, each recorded so it can be repeated:
 | MC1P container parsing and region validation | `tools/firmware-analysis/mc1p_check.py` (independent re-implementation) | `python tools/firmware-analysis/mc1p_check.py --target mc101/targets/mc101-v1.82.json --core c0 third_party/edco-mc-107/patches/mc107-0.pat` |
 | MC1X xorpatch header parsing | `tools/firmware-analysis/xorpatch_info.py` | run against the upstream `docs/mc101-boot.xorpatch` |
 | Disassembly of WRITE_RAW code blobs | LLVM 18 `llvm-objdump --triple=thumbv7em-none-eabi --mcpu=cortex-m4` | §6.3 |
-| Host compile of C sources | clang 18 `--target=thumbv7em-none-eabi -mcpu=cortex-m4 -Wall -Wextra` | CI job `upstream-c-compile-check` |
+| Host compile of C sources | clang 18 (gate) and runner-default clang (watch) `--target=thumbv7em-none-eabi -mcpu=cortex-m4 -Wall -Wextra` | CI job `upstream-c-compile-check` |
 
 Things that could **not** be done, and why:
 
@@ -208,9 +208,10 @@ CRC-32 matches, version 2, flags 0, no trailing bytes, record counts consistent.
 all of the form "WRITE_RAW inside an earlier COPY" — the intended 5 × (32-byte template copy + 2
 slot-ID patches) of `build.py` step 3, which relies on in-order application.
 
-**A-20 — C sources compile cleanly for Cortex-M4.** `sample_chop.c` and `button_nav.c` compile with
-clang 18 (`thumbv7em`, `-mcpu=cortex-m4 -Os -ffreestanding -fno-builtin -Wall -Wextra`) with zero
-warnings. (Different compiler from upstream; this is a static-quality signal, not a reproduction.)
+**A-20 — C sources compile cleanly for Cortex-M4 with clang 18.** `sample_chop.c` and `button_nav.c`
+compile with clang 18 (`thumbv7em`, `-mcpu=cortex-m4 -Os -ffreestanding -fno-builtin -Wall -Wextra`)
+with zero warnings. (Different compiler from upstream; a static-quality signal, not a reproduction.)
+Newer clang reports eight diagnostics — see A-24.
 
 **A-13 — `sdram1.bin` end-address discrepancy explained.** mc101-rex quotes `0x61389B1C`;
 `build.py` maps `sdram1.bin[0x20:]` to `0x61000000`, giving a loaded end of `0x61389AFC`. The
@@ -221,6 +222,18 @@ records carry *replacement* bytes only; originals are represented by CRC-32. Som
 small edits of stock instruction encodings (e.g. `0x6101EDA6`: `cmp r1,#5` → `cmp r1,#9`, five of
 six bytes unchanged). The xorpatch carries XOR deltas of the container header and hook block
 plus an encrypted payload. Nothing resembling a redistributable portion of Roland code was found.
+
+**A-24 — clang 21 `-Wunterminated-string-initialization` diagnostics are intentional fixed-width
+buffers.** First CI run (ubuntu runner, clang 21.1.8) reported 8 diagnostics in `sample_chop.c`:
+six in `fmt_zoom()` (`static const char zlbl[ZOOM_LEVELS][3] = {"1x ", …, "32x"}`) and two 16-byte
+LCD messages (`char ok[16] = "OK S01->P01 W1  "` at line 867, `"DONE! 00 PADS OK"` at line 903).
+The arrays deliberately omit the NUL terminator. Inspection of every consumer: `fmt_zoom()` copies
+exactly 3 bytes; `set_msg()` copies exactly 16 bytes into `g_chop.msg`; `lcd_write_row()` writes
+exactly 16 columns. No consumer treats them as NUL-terminated strings, so there is no over-read
+(host-side code inspection, not tested on hardware). In C this initialisation is legal (C++ would
+reject it). Treatment: not silenced; CI gates on pinned clang-18 and runs the runner's default
+clang with warnings visible. Any Twisted Genetics copy of this code should declare such buffers
+with `__attribute__((nonstring))` so the intent is explicit.
 
 ### Unverified claims (upstream statements this project has not confirmed)
 

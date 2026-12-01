@@ -47,13 +47,26 @@ jobs:
     # real hardware). This is NOT the upstream reference toolchain
     # (arm-none-eabi-gcc, unpinned, -mcpu=cortex-m7 — see audit A-05/A-06)
     # and does not reproduce the .pat files.
-    runs-on: ubuntu-latest
+    #
+    # Gate: pinned clang-18 with -Werror (reproducible; matches the audit).
+    # Watch: the runner's default clang with warnings reported but not fatal,
+    # so new diagnostics from newer compilers surface for review (audit A-24)
+    # instead of silently breaking or being silenced.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: clang -Wall -Wextra -Werror (thumbv7em, cortex-m4)
+      - name: Gate — clang-18 -Wall -Wextra -Werror (thumbv7em, cortex-m4)
+        run: |
+          command -v clang-18 || { sudo apt-get update && sudo apt-get install -y clang-18; }
+          clang-18 --version
+          for f in third_party/edco-mc-107/mc107/src/*.c; do
+            clang-18 --target=thumbv7em-none-eabi -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin \
+                  -Wall -Wextra -Werror -c "$f" -o /tmp/$(basename "$f" .c).o
+          done
+      - name: Watch — default clang, warnings reported (non-fatal)
         run: |
           clang --version
           for f in third_party/edco-mc-107/mc107/src/*.c; do
             clang --target=thumbv7em-none-eabi -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin \
-                  -Wall -Wextra -Werror -c "$f" -o /tmp/$(basename "$f" .c).o
+                  -Wall -Wextra -c "$f" -o /tmp/latest-$(basename "$f" .c).o
           done

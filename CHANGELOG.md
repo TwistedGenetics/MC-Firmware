@@ -15,5 +15,8 @@ All notable changes. Format: Keep a Changelog. Versions are provisional (see ROA
 - `tools/build/package_baseline.py` (deterministic SD package of pinned patches) and `rebuild_upstream.py` (not yet executed).
 - 51 stdlib-only host tests; GitHub Actions CI (Linux/macOS/Windows; clang Cortex-M4 compile check of upstream C).
 
+### Changed
+- CI C compile check now gates on pinned clang-18 (`-Werror`) and runs the runner's default clang non-fatally; first CI run's clang 21 diagnostics analysed as audit A-24.
+
 ### Not done
 - No firmware changes. No hardware tests. No independent review yet.

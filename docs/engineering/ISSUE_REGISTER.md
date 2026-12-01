@@ -146,11 +146,14 @@ Severity: Critical · High · Medium · Low. Priority: P1 (blocks current milest
 
 ## TG-020 — CI actions pinned by tag, not SHA
 * Pin `actions/checkout`, `actions/setup-python`, `actions/upload-artifact` to verified commit SHAs.
+* First CI run also warned that `actions/checkout@v4` and `actions/setup-python@v5` target the deprecated
+  Node.js 20 runtime; move to the current major versions when SHA-pinning (verify versions at that time).
 
 ## TG-021 — Upstream web patcher packs .pat/.ini without pinned hashes
 * Audit A-16. Our patcher design requires every packaged file to be hash-pinned.
 
 ## TG-022 — Foundation tooling not yet used on real cards/hardware
 * **Evidence:** 51 host tests pass (`python -m unittest discover -s tests -t .`), including sparse 64 GB,
-  40 GB and 2 TB synthetic FAT32 images. Raw-device access paths on macOS/Windows untested.
+  40 GB and 2 TB synthetic FAT32 images; GitHub CI run 46551242626 passed them on ubuntu, macOS and
+  Windows (Python 3.11, 3.13; sparse-image tests skipped on Windows). Raw-device access on real cards untested.
 * **Validation:** HT-010 on at least one card per OS used by the product owner.
